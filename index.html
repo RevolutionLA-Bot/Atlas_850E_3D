@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas 850E 风冷超节点 · 互动模型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="start">
+<canvas id="view"></canvas>
+<svg id="leaders"></svg>
+<div id="labels"></div>
+
+<header id="top">
+  <div class="brand">
+    <span class="logo"></span>
+    <div>
+      <h1>Atlas 850E 风冷超节点</h1>
+      <p>1:5 互动模型</p>
+    </div>
+  </div>
+  <nav id="modes">
+    <button id="btn-start" class="ghost">首页</button>
+    <button data-mode="home" class="on">整机外观</button>
+    <button data-mode="explode">拆开看</button>
+    <button data-mode="front">前面板</button>
+    <button data-mode="ops">换件</button>
+  </nav>
+  <div id="tools">
+    <button id="tree-toggle" class="ghost">部件清单</button>
+    <button id="btn-config" class="ghost">改配置</button>
+    <button id="btn-quiz" class="ghost">找零件</button>
+    <button id="btn-spin" class="ghost">自动旋转</button>
+    <button id="btn-shot" class="ghost">截图</button>
+  </div>
+</header>
+
+<aside id="left">
+  <div class="ph">部件清单 <span id="cnt"></span><button id="tree-close" class="ghost">收起</button></div>
+  <div id="tree"></div>
+</aside>
+
+<section id="panel"></section>
+
+<footer id="bottom">
+  <div class="views" id="views">
+    <button data-view="iso" class="on">立体</button>
+    <button data-view="front">正面</button>
+    <button data-view="rear">背面</button>
+    <button data-view="left">左侧</button>
+    <button data-view="right">右侧</button>
+    <button data-view="top">顶部</button>
+  </div>
+  <div class="slider">
+    <label for="explode">拆开程度</label>
+    <input type="range" id="explode" min="0" max="100" value="0">
+    <output id="explode-val">0%</output>
+  </div>
+  <button id="btn-reset" class="ghost">复位</button>
+</footer>
+
+<div id="tip"></div>
+<div id="toast"></div>
+
+<div id="start">
+  <div class="start-box">
+    <h2>想看什么？</h2>
+    <p>选一个，模型会自己摆好位置。</p>
+    <div class="cards">
+      <button data-go="home"><b>整机外观</b><span>转着看一圈，点哪里看哪里</span></button>
+      <button data-go="explode"><b>拆开看内部</b><span>一键散开，84 个零件逐层展开</span></button>
+      <button data-go="front"><b>前面板</b><span>每个接口是什么、做什么用</span></button>
+      <button data-go="ops"><b>换件</b><span>拉出抽屉、换电源、换硬盘</span></button>
+    </div>
+    <div class="more"><button data-go="config" class="ghost">改配置看变化</button><button data-go="quiz" class="ghost">玩个找零件小游戏</button></div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="data/model.js"></script>
+<script src="data/panel.js"></script>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
