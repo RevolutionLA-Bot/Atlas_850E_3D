@@ -160,3 +160,34 @@ body.start #panel, body.start #bottom, body.start #modes, body.start #tools, bod
 .cards button span { font-size: 13px; color: var(--muted); }
 .more { margin-top: 16px; display: flex; justify-content: center; gap: 10px; }
 @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } .start-box h2 { font-size: 24px; } }
+
+/* ---------- 手机 ---------- */
+#panel .grab { display: none; }
+@media (max-width: 700px) {
+  #top { height: auto; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: rgba(8, 10, 15, .94); }
+  .brand { min-width: 0; gap: 8px; }
+  .brand h1 { font-size: 15px; }
+  .brand p { display: none; }
+  #modes { order: 3; width: 100%; margin: 0; gap: 4px; overflow-x: auto; }
+  #modes button { flex: none; }
+  #tools { gap: 4px; margin-left: auto; max-width: 52%; overflow-x: auto; }
+  #tools button { flex: none; padding: 5px 8px; font-size: 12px; }
+  #left { display: none; }
+  #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 54vh; padding: 10px 14px 14px; border-radius: 14px 14px 0 0; border-left: 0; border-right: 0; border-bottom: 0; z-index: 4; }
+  #panel.folded { max-height: 40px; overflow: hidden; padding-bottom: 6px; }
+  #panel .grab { display: block; text-align: center; color: var(--muted); font-size: 12px; padding: 2px 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  #panel .mnames { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  #panel .mnames h4 { width: 100%; }
+  #panel .mnames button { font-size: 12px; padding: 5px 9px; }
+  #bottom { left: 8px; right: 8px; transform: none; bottom: 52px; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px 10px; }
+  #bottom .views { max-width: 100%; overflow-x: auto; }
+  .slider input { width: 130px; }
+  .lab { font-size: 11px; padding: 2px 6px; }
+  #toast { top: 96px; }
+  .start-box h2 { font-size: 24px; }
+  .cards { grid-template-columns: 1fr; }
+  .cards button { padding: 14px 16px; }
+  .more { flex-wrap: wrap; }
+  #modes, #tools, #bottom .views { scrollbar-width: none; }
+  #modes::-webkit-scrollbar, #tools::-webkit-scrollbar, #bottom .views::-webkit-scrollbar { display: none; }
+}

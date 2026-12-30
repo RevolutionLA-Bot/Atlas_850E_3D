@@ -30,8 +30,35 @@
   $('#tree-close').addEventListener('click', function () { left.classList.remove('open'); });
 
   /* ---------- 面板基础 ---------- */
-  function show(html) { panel.innerHTML = html; panel.classList.add('show'); }
+  function show(html) { panel.innerHTML = html; panel.classList.add('show'); mobileExtras(); }
   function bindGo() { panel.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); }); }
+
+  /* ---------- 手机：面板变底部抽屉，零件名称改成列表 ---------- */
+  function narrow() { return window.innerWidth < 700; }
+  function namesFor() {
+    if (state.mode === 'explode' && state.E > .5 && !state.noLabels) return LB;
+    if (state.showNames && (state.mode === 'home' || state.mode === 'front')) return nameList();
+    return [];
+  }
+  function mobileExtras() {
+    ['.grab', '.mnames'].forEach(function (s) { var o = panel.querySelector(s); if (o) o.remove(); });
+    if (!narrow()) { panel.classList.remove('folded'); return; }
+    var g = el('div', 'grab'), folded = !panel.querySelector('.back');
+    panel.insertBefore(g, panel.firstChild);
+    panel.classList.toggle('folded', folded);
+    var setT = function () { g.textContent = panel.classList.contains('folded') ? '说明与零件名称 · 点这里展开 ▲' : '点这里收起 ▼'; };
+    setT();
+    g.addEventListener('click', function () { panel.classList.toggle('folded'); setT(); });
+    var names = namesFor();
+    panel.querySelectorAll('.how li').forEach(function (li) {          // 手机上的说法
+      li.innerHTML = li.innerHTML.replace('按住左键拖空白处', '单指拖动空白处').replace('滚动滚轮', '双指捏合缩放')
+        .replace('右侧显示', '下方显示').replace('，或按空格键', '');
+    });
+    if (!names.length) return;
+    var box = el('div', 'mnames', '<h4>零件名称（点一下看它）</h4>');
+    names.forEach(function (t) { var b = el('button', 'ghost', esc(t[0])); b.addEventListener('click', function () { A.ui.select(P[t[1]]); }); box.appendChild(b); });
+    panel.appendChild(box);
+  }
   var quiz = null;
   function go(s) {                           // 进入一个场景
     document.body.classList.remove('start');
@@ -285,27 +312,58 @@
     return out;
   }
   function labels() {
+    if (narrow()) {                             // 手机上不画引线，名称在底部抽屉的列表里
+      for (var k = 0; k < NLAB; k++) { labEls[k].style.display = 'none'; labLn[k].style.display = 'none'; labCi[k].style.display = 'none'; }
+      return;
+    }
     var list = (state.mode === 'explode' && state.E > .5 && !state.noLabels) ? LB : (state.showNames && (state.mode === 'home' || state.mode === 'front') ? nameList() : null);
-    var W = window.innerWidth, gap = 30, pts = [];
+    var W = window.innerWidth, H = window.innerHeight, gap = 26, pts = [];
     for (var i = 0; i < NLAB; i++) {
       var p = list && i < list.length ? P[list[i][1]] : null;
       if (!p || !p.vis) { labEls[i].style.display = 'none'; labLn[i].style.display = 'none'; labCi[i].style.display = 'none'; continue; }
       var b = A.frameBox(p), xy = A.project(_v.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z));
       labEls[i].textContent = list[i][0]; labEls[i].style.display = 'block';
-      pts.push({ x: xy[0], y: xy[1], right: xy[0] > W * .52, e: labEls[i], ln: labLn[i], ci: labCi[i] });
+      pts.push({ x: xy[0], y: xy[1], right: false, e: labEls[i], ln: labLn[i], ci: labCi[i] });
     }
+    if (!pts.length) return;
+    var xs0 = pts.map(function (q) { return q.x; }), cx = (Math.min.apply(null, xs0) + Math.max.apply(null, xs0)) / 2, cap = Math.ceil(pts.length * .6);
+    pts.forEach(function (q) { q.right = q.x > cx; });
+    (function () {                                  // 两侧均衡：太多的一侧把最靠近中线的挪过去
+      var L = pts.filter(function (q) { return !q.right; }), R = pts.filter(function (q) { return q.right; });
+      while (L.length > cap && R.length < pts.length - cap) { L.sort(function (a, b) { return b.x - a.x; }); var q = L.shift(); q.right = true; R.push(q); }
+      while (R.length > cap && L.length < pts.length - cap) { R.sort(function (a, b) { return a.x - b.x; }); var q = R.shift(); q.right = false; L.push(q); }
+    })();
+    var mnx = 1e9, mxx = -1e9;                        // 模型在屏幕上的左右轮廓，标签不压住模型
+    A.parts.forEach(function (q) {
+      if (!q.vis) return;
+      var bb = A.frameBox(q);
+      for (var c = 0; c < 8; c++) {
+        var px = A.project(_v.set(c & 1 ? bb.max.x : bb.min.x, c & 2 ? bb.max.y : bb.min.y, c & 4 ? bb.max.z : bb.min.z));
+        if (px[0] < mnx) mnx = px[0]; if (px[0] > mxx) mxx = px[0];
+      }
+    });
+    var pw = panel && panel.offsetParent ? panel.offsetWidth + 24 : 0, leftLimit = 12, rightLimit = W - 12 - pw;
     ['L', 'R'].forEach(function (side) {
-      var ls = pts.filter(function (q) { return (side === 'R') === q.right; }).sort(function (a, b) { return a.y - b.y; }), last = -1e9;
+      var ls = pts.filter(function (q) { return (side === 'R') === q.right; }).sort(function (a, b) { return a.y - b.y; });
+      if (!ls.length) return;
+      var y = -1e9;
+      ls.forEach(function (q) { q.ly = Math.max(q.y, y + gap); y = q.ly; });
+      var over = ls[ls.length - 1].ly - (H - 46);
+      if (over > 0) ls.forEach(function (q) { q.ly -= over; });
+      var xs = ls.map(function (q) { return q.x; });
+      var edge = side === 'L' ? Math.min(Math.min.apply(null, xs) - 44, mnx - 16) : Math.max(Math.max.apply(null, xs) + 44, mxx + 16);   // 标签贴着模型放，引线才短
       ls.forEach(function (q) {
-        var y = Math.max(q.y, last + gap), w = q.e.offsetWidth; last = y;
-        var lx = side === 'L' ? 12 : W - 12 - w - 320; if (W < 1100) lx = side === 'L' ? 12 : W - 12 - w;
-        q.e.style.left = lx + 'px'; q.e.style.top = (y - 14) + 'px';
+        var w = q.e.offsetWidth, lx = side === 'L' ? Math.max(leftLimit, edge - w) : Math.min(rightLimit - w, edge);
+        q.e.style.left = lx + 'px'; q.e.style.top = (q.ly - 14) + 'px';
         var ex = side === 'L' ? lx + w : lx;
-        q.ln.setAttribute('x1', ex); q.ln.setAttribute('y1', y - 4); q.ln.setAttribute('x2', q.x); q.ln.setAttribute('y2', q.y); q.ln.style.display = 'block';
+        q.ln.setAttribute('x1', ex); q.ln.setAttribute('y1', q.ly - 4); q.ln.setAttribute('x2', q.x); q.ln.setAttribute('y2', q.y); q.ln.style.display = 'block';
         q.ci.setAttribute('cx', q.x); q.ci.setAttribute('cy', q.y); q.ci.setAttribute('r', 3.5); q.ci.style.display = 'block';
       });
     });
   }
+
+  var _nw = narrow();
+  window.addEventListener('resize', function () { if (narrow() !== _nw) { _nw = narrow(); mode(state.mode); } });
 
   A.ui = {
     mode: mode,
