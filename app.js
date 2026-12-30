@@ -191,10 +191,38 @@
 
   /* ---------- 载入零件 ---------- */
   var P = {}, parts = [];
+  /* NPU 抽屉前面板：老模型每组 OSFP 只开了一个口、最外侧两组还被蜂窝网挡住。
+     浏览器缓存里可能还是老模型，所以按零件三角形数判断，缺的才补（讲解用）。 */
+  function osfpPorts(rec, pos, idx) {
+    if (!/^DARK_NPU抽屉A\d面板$/.test(rec.name) || rec.ni < 13000) return { pos: pos, idx: idx };
+    var W = 89.4, bx = 3.3, bw = W - 6.6, h = 39.0, z0 = /A2/.test(rec.name) ? 69.6 : 1.2;
+    var bz = z0 + 0.3, sz = bz + h * 0.175, shh = h * 0.095, p = bw * 0.212 / 4.0, P2 = [], I2 = [], n0 = pos.length / 3;
+    function quad(x0, x1, y, za, zb) {
+      var b = P2.length / 3 + n0;
+      P2.push(x0, y, za, x1, y, za, x1, y, zb, x0, y, zb);
+      I2.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    for (var k = 0; k < 4; k++) {
+      var gx = bx + bw * (0.04 + k * 0.2328), gw = bw * 0.212, z1 = sz + 0.7, z2 = sz + shh - 0.7;
+      quad(gx, gx + gw, -0.9, sz, z1);
+      quad(gx, gx + gw, -0.9, z2, sz + shh);
+      quad(gx, gx + 0.5, -0.9, z1, z2);
+      quad(gx + gw - 0.5, gx + gw, -0.9, z1, z2);
+      for (var j = 0; j < 4; j++) {
+        quad(gx + j * p + 0.5, gx + (j + 1) * p - 0.5, -1.3, z1, z2);
+        if (j < 3) quad(gx + (j + 1) * p - 0.5, gx + (j + 1) * p + 0.5, -0.9, z1, z2);
+      }
+    }
+    var np = new Float32Array(pos.length + P2.length); np.set(pos); np.set(P2, pos.length);
+    var ni = new (idx.constructor)(idx.length + I2.length); ni.set(idx);
+    for (var q = 0; q < I2.length; q++) ni[idx.length + q] = I2[q];
+    return { pos: np, idx: ni };
+  }
   M.parts.forEach(function (rec) {
     var pos = new Float32Array(rec.nv * 3);
     for (var i = 0; i < rec.nv; i++) for (var k = 0; k < 3; k++) pos[i * 3 + k] = POS[(rec.vo + i) * 3 + k] * S;
     var idx = rec.big ? new Uint32Array(IDX, rec.ib, rec.ni * 3) : new Uint16Array(IDX, rec.ib, rec.ni * 3);
+    var ex = osfpPorts(rec, pos, idx); pos = ex.pos; idx = ex.idx;
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox();
     var c = CAT[cat(rec.name)] || CAT.METAL;
