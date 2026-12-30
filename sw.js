@@ -1,7 +1,7 @@
 /* Atlas 850E 互动模型 · 离线缓存
    模型和库文件（data/、lib/）缓存优先，第二次打开不再下载；
    页面和脚本走网络优先，保证改了代码能立刻看到。换了模型文件要把 CACHE 改成新版本号。 */
-var CACHE = 'atlas850e-v2';
+var CACHE = 'atlas850e-v3';
 
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 
