@@ -76,11 +76,51 @@
   </div>
 </div>
 
+<div id="loading"><div class="ld-box"><div class="ld-t">正在加载 3D 模型</div><div class="ld-bar"><i id="ld-fill"></i></div><div class="ld-n" id="ld-n">0%</div></div></div>
+
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="data/model.js"></script>
 <script src="data/panel.js"></script>
-<script src="app.js"></script>
-<script src="ui.js"></script>
+<script>
+/* 先加载模型（带进度），再启动 app.js 和 ui.js；双击离线打开时退回普通脚本加载 */
+(function () {
+  var TOTAL = 7483868;                       // model.js 解压后的字节数，改模型时要一起改
+  var fill = document.getElementById('ld-fill'), num = document.getElementById('ld-n');
+  function prog(p, txt) {
+    var v = Math.max(0, Math.min(1, p));
+    if (fill) fill.style.width = Math.round(v * 100) + '%';
+    if (num) num.textContent = txt || Math.round(v * 100) + '%';
+  }
+  function add(src, cb) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = function () { cb(); }; s.onerror = function () { cb(new Error(src)); };
+    document.body.appendChild(s);
+  }
+  function boot() { add('app.js', function () { add('ui.js', function () {}); }); }
+  function byScript() {
+    prog(0, '正在加载模型…');
+    add('data/model.js', function (err) { if (err) prog(0, '模型加载失败，请刷新重试'); else boot(); });
+  }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if (!window.fetch || !/^https?:$/.test(location.protocol)) { byScript(); return; }
+  fetch('data/model.js').then(function (r) {
+    if (!r.ok || !r.body) throw new Error('http ' + r.status);
+    var rd = r.body.getReader(), got = 0, chunks = [];
+    return (function pump() {
+      return rd.read().then(function (c) {
+        if (c.done) return chunks;
+        chunks.push(c.value); got += c.value.length; prog(got / TOTAL);
+        return pump();
+      });
+    })();
+  }).then(function (chunks) {
+    var u = URL.createObjectURL(new Blob(chunks, { type: 'text/javascript' })), s = document.createElement('script');
+    s.src = u;
+    s.onload = function () { URL.revokeObjectURL(u); prog(1); boot(); };
+    s.onerror = function () { URL.revokeObjectURL(u); byScript(); };
+    document.body.appendChild(s);
+  }).catch(byScript);
+})();
+</script>
 </body>
 </html>

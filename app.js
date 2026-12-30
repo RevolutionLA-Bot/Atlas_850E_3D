@@ -4,6 +4,19 @@
   var M = window.MODEL, S = M.scale;
   function b64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
   var POS = new Int16Array(b64(M.pos)), IDX = b64(M.idx);
+  if (M.enc === 'd3e') {                      // 差分存储：顶点按分量差分，索引按零件逐元素差分，体积减半
+    for (var di = 3; di < POS.length; di++) POS[di] += POS[di - 3];
+    var u8 = new Uint8Array(IDX);
+    M.parts.forEach(function (rec) {
+      var w = rec.big ? 4 : 2, n = rec.ni * 3, o = rec.ib, prev = 0, mod = w === 4 ? 4294967296 : 65536;
+      for (var k = 0; k < n; k++) {
+        var b = o + k * w, v = 0, m = 1;
+        for (var q = 0; q < w; q++) { v += u8[b + q] * m; m *= 256; }
+        v = (v + prev) % mod; prev = v;
+        for (var q2 = 0; q2 < w; q2++) { u8[b + q2] = v % 256; v = Math.floor(v / 256); }
+      }
+    });
+  }
   var V = function (x, y, z) { return new THREE.Vector3(x || 0, y || 0, z || 0); };
 
   /* ---------- 零件分类 ---------- */
@@ -530,5 +543,7 @@
   };
   document.getElementById('explode').addEventListener('input', function (e) { setExplode(e.target.value / 100); document.getElementById('explode-val').textContent = e.target.value + '%'; });
   document.getElementById('btn-reset').addEventListener('click', resetAll);
+  renderer.render(scene, camera);
+  var ldEl = document.getElementById('loading'); if (ldEl) ldEl.remove();
   animate();
 })();
