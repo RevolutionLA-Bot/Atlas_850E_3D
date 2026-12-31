@@ -81,7 +81,7 @@
   /* ---------- 拆开看：一键散开 / 一步步拆 ---------- */
   var lastStep = -1;
   function explodePanel() {
-    var step = state.mode === 'steps', h = '<h2>拆开看</h2>' + (step ? '' : '<p class="lead">把整机散开，看 84 个零件怎么叠在一起。</p>') +
+    var step = state.mode === 'steps', h = '<h2>拆开看</h2>' + (step ? '' : '<p class="lead">把整机散开，看 88 个零件怎么叠在一起。</p>') +
       '<div class="seg"><button id="e-all"' + (step ? '' : ' class="on"') + '>一键散开</button><button id="e-step"' + (step ? ' class="on"' : '') + '>一步步拆</button></div>';
     if (!step) {
       h += '<ul class="how"><li><b>散开</b>拖动下方的“拆开程度”滑块，或按空格键</li><li><b>合上</b>滑块拖回 0，或按空格键</li><li><b>看零件</b>点任意零件，右侧显示名称</li></ul>' +

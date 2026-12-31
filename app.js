@@ -39,6 +39,8 @@
     [/^DARK_NPU抽屉A\d面板$/, 'NPU 抽屉前面板', '黑色前面板：两个 QSFP 光模块居中，16 个 OSFP 光口分 4 组排在下方，两侧和上方是蜂窝进风网。'],
     [/^METAL_NPU抽屉A\d机箱$/, 'NPU 抽屉机箱', '银色机箱，里面有 4 道卡槽和带 16 个光笼子的 OSFP 光口板。抽屉推到位时，尾部连接器正好插进机框里的 Cable 背板。'],
     [/上盖$/, '抽屉上盖', '带提手槽的上盖。真机上不可拆卸，模型里做成可以拿掉，方便讲解内部结构。'],
+    [/NPU导风罩/, 'NPU 导风罩', '4 个模组各一块的黑色导风罩，中间开窗露出散热齿。模型里做成和上盖一起拿掉，露出下面的电路板、连接器和提手。'],
+    [/^DARK_CPU导风罩$/, 'CPU 导风罩', '盖在 CPU 散热器和内存上方的黑色导风罩，把冷风压向散热器。模型里做成和上盖一起拿掉。'],
     [/NPU模组/, 'NPU 模组', '每个模组装一颗昇腾 950DT 芯片，带散热齿和提手。整机共 8 个，单节点算力 14.27 PFLOPS@mxFP4。'],
     [/^PCB_UBoE/, 'UBoE 直通网卡', 'NPU 直出网络，每颗 NPU 400Gbps（单向）。每个 NPU 抽屉 2 块，面板上有两个光口。'],
     [/^DARK_CPU抽屉面板$/, 'CPU 抽屉前面板', '左侧是数码管和按钮区，中间 3 个 Riser 窗口，下面一排网口、USB、VGA，最下面是 10 块硬盘。'],
@@ -70,10 +72,11 @@
   function rel(n, c) {                     // 爆炸图里的位置：每个零件只沿自己的装配方向移开，上下前后关系和装好时一致
     var g = grp(n), r = V();
     if (LIDS.indexOf(n) >= 0) { r.z = g === 'A2' ? 100 : (g === 'CPU' ? 78 : 72); if (g) r.add(GRP[g]); return r; }
-    if (g === 'A1') { if (/面板$/.test(n)) r.y = -22; else if (/NPU模组|UBoE/.test(n)) r.z = 40; }
-    else if (g === 'A2') { if (/面板$/.test(n)) r.y = -22; else if (/NPU模组|UBoE/.test(n)) r.z = 56; }
+    if (g === 'A1') { if (/面板$/.test(n)) r.y = -22; else if (/导风罩/.test(n)) r.z = 58; else if (/NPU模组|UBoE/.test(n)) r.z = 40; }
+    else if (g === 'A2') { if (/面板$/.test(n)) r.y = -22; else if (/导风罩/.test(n)) r.z = 74; else if (/NPU模组|UBoE/.test(n)) r.z = 56; }
     else if (g === 'CPU') {
       if (n === 'DARK_CPU抽屉面板') r.y = -22;
+      else if (/导风罩/.test(n)) r.z = 66;
       else if (/^DARK_硬盘|^METAL_硬盘假面板/.test(n)) r.set(0, -55, 0);
       else if (/^PCB_内存/.test(n)) r.z = 22; else if (/^WHITE_CPU/.test(n)) r.z = 34; else if (/^METAL_CPU散热器/.test(n)) r.z = 52;
       else if (/^PCB_网卡|^PCB_RAID卡$/.test(n)) r.z = 40; else if (n === 'METAL_PCIe假面板') r.z = 14;
@@ -86,15 +89,15 @@
     var g = grp(n), r = rel(n, c); if (g) r.sub(GRP[g]); return r;
   }
   function moves(n, c) {                  // 分步拆解：[第几步, 位移]
-    var g = grp(n), m = [], add = function (at, x, y, z) { m.push({ at: at, v: V(x, y, z) }); }, lid = LIDS.indexOf(n) >= 0 ? pile(n, c) : null;
-    if (g === 'A2') { add(1, 0, -120, 0); if (lid) add(2, lid.x, lid.y + 120, lid.z); else if (/NPU模组/.test(n)) add(3, 0, 0, 56); else if (/UBoE/.test(n)) add(4, 0, 0, 50); }
+    var g = grp(n), m = [], add = function (at, x, y, z) { m.push({ at: at, v: V(x, y, z) }); }, lid = LIDS.indexOf(n) >= 0 ? pile(n, c) : null, gi = ['A2', 'CPU', 'A1'].indexOf(g), sv = /导风罩/.test(n) ? V(-46 + gi * 2.5, -74 + gi * 2.5, -2.7 + gi * 1.05).sub(c) : null;
+    if (g === 'A2') { add(1, 0, -120, 0); if (lid) add(2, lid.x, lid.y + 120, lid.z); else if (sv) add(2, sv.x, sv.y + 120, sv.z); else if (/NPU模组/.test(n)) add(3, 0, 0, 56); else if (/UBoE/.test(n)) add(4, 0, 0, 50); }
     else if (g === 'CPU') {
       add(5, 0, -120, 0);
-      if (lid) add(6, lid.x, lid.y + 120, lid.z); else if (/^PCB_内存/.test(n)) add(7, 0, 0, 22); else if (/^METAL_CPU散热器/.test(n)) add(8, 0, 0, 26);
+      if (lid) add(6, lid.x, lid.y + 120, lid.z); else if (sv) add(6, sv.x, sv.y + 120, sv.z); else if (/^PCB_内存/.test(n)) add(7, 0, 0, 22); else if (/^METAL_CPU散热器/.test(n)) add(8, 0, 0, 26);
       else if (/^WHITE_CPU/.test(n)) add(9, 0, 0, 34); else if (/^PCB_网卡|^PCB_RAID卡$|^METAL_PCIe假面板/.test(n)) add(10, 0, 0, 40); else if (/^DARK_硬盘/.test(n)) add(11, 0, -50, 0);
     }
     else if (/^PSU_/.test(n)) add(12, 0, 55, 0);
-    else if (g === 'A1') { add(13, 0, -120, 0); if (lid) add(14, lid.x, lid.y + 120, lid.z); else if (/NPU模组|UBoE/.test(n)) add(14, 0, 0, 40); }
+    else if (g === 'A1') { add(13, 0, -120, 0); if (lid) add(14, lid.x, lid.y + 120, lid.z); else if (sv) add(14, sv.x, sv.y + 120, sv.z); else if (/NPU模组|UBoE/.test(n)) add(14, 0, 0, 40); }
     return m;
   }
   var STEPS = [
@@ -116,6 +119,7 @@
     [/^METAL_电源假面板/, 2, '没有装电源的槽位用它补位，可以换成电源。', null],
     [/^PCB_内存/, 2, '从主板插槽向上拔出。24 个插槽，插几根取决于配置。', 'CPU'],
     [/^PCB_网卡|^PCB_RAID卡$|^METAL_PCIe假面板/, 2, '从 PCIe 插槽向上拔出。整机最多 5 个 PCIe 5.0 插槽。', 'CPU'],
+    [/导风罩/, 3, '和上盖一起拿掉，露出下面的散热齿、电路板、连接器和提手。白皮书没有把它列为可插拔件，仅为讲解。', 'own'],
     [/NPU模组/, 3, '从抽屉里的卡槽向上取出。白皮书没有把它列为可插拔模块，模型里做成可取出，仅为讲解。', 'own'],
     [/^PCB_UBoE/, 3, '从抽屉前部的插槽向上拔出。白皮书没有把它列为可插拔模块，仅为讲解。', 'own'],
     [/^METAL_CPU散热器/, 3, '四根定位柱从插座四角拔出。', 'CPU'],
@@ -135,10 +139,12 @@
     return /上盖$/.test(p.n) ? { g: g, kind: 'lid' } : (/抽屉.*(机箱|面板)$/.test(p.n) ? { g: g, kind: 'drawer' } : null);
   }
   function lidPlace(n, c) { var i = ['A2', 'CPU', 'A1'].indexOf(grp(n)); return V(-52 - i * 4, -38 - i * 4, -4.9 + i * 1.05).sub(c); }
+  function shrPlace(n, c) { var i = ['A2', 'CPU', 'A1'].indexOf(grp(n)); return V(-52 - i * 4, -38 - i * 4, /CPU/.test(n) ? -3.6 + i * 1.05 : -2.9 + i * 1.05).sub(c); }
   function opsShift(p) {
     var g = grp(p.n), v = V();
     if (!g) return v;
     if (LIDS.indexOf(p.n) >= 0 && state.ops[g].lid) return v.copy(lidPlace(p.n, p.ctr));   // 上盖取下后平放在抽屉左侧的地面上
+    if (/导风罩/.test(p.n) && state.ops[g].lid) return v.copy(shrPlace(p.n, p.ctr));   // 导风罩跟着上盖一起取下，叠放在上盖上面
     if (state.ops[g].out) v.set(0, -120, 0);
     return v;
   }
@@ -541,7 +547,7 @@
     if (!out) { o.lid = false; parts.forEach(function (p) { if (grp(p.n) === g) p.uT.set(0, 0, 0); }); }
     if (out) {
       toast('已拉出' + GN[g] + '，正在取下上盖', 'ok');
-      setTimeout(function () { if (state.mode === 'ops' && o.out && !o.lid) { o.lid = true; toast('上盖已取下，可以操作里面的部件了', 'ok'); opsRefresh(); } }, 800);
+      setTimeout(function () { if (state.mode === 'ops' && o.out && !o.lid) { o.lid = true; toast('上盖和导风罩已取下，可以操作里面的部件了', 'ok'); opsRefresh(); } }, 800);
       opsCam(g);
     } else { toast('已推回机框'); fitView('iso'); }
     opsRefresh();
@@ -550,7 +556,7 @@
     var o = state.ops[g];
     if (off && !o.out) { toast('先把抽屉拉出机框，再取上盖', 'bad'); return; }
     if (o.lid === off) return;
-    o.lid = off; toast(off ? '上盖已取下' : '上盖已盖回', 'ok'); opsRefresh();
+    o.lid = off; toast(off ? '上盖和导风罩已取下' : '上盖和导风罩已盖回', 'ok'); opsRefresh();
   }
   function showFans(on) { fanBox.visible = !!on; if (on) { select(null); fitView('rear'); } }
 
