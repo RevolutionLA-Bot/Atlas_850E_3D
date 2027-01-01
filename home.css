@@ -1,0 +1,49 @@
+/* 选英雄页（index.html）样式：与查看器同一套配色 */
+:root {
+  --bg: #0b0e14; --panel: rgba(15, 19, 28, .82); --line: rgba(255, 255, 255, .09);
+  --text: #e8ecf2; --muted: #8b95a5; --red: #e1251b;
+  --font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+body { background: radial-gradient(1300px 780px at 50% 0%, #18212f 0%, #0d1119 55%, #0b0e14 100%); padding: 28px 22px 40px; }
+
+header { max-width: 1440px; margin: 0 auto 26px; display: flex; align-items: center; gap: 14px; }
+.logo { width: 40px; height: 40px; border-radius: 9px; display: block; flex: none; }
+header h1 { font-size: 24px; font-weight: 700; letter-spacing: .5px; }
+header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+#grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column; transition: transform .18s, border-color .18s, box-shadow .18s; outline: none; }
+.card.on { border-color: rgba(225, 37, 27, .75); transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+.card.soon { opacity: .78; }
+
+.cover { aspect-ratio: 16 / 10; background: #0d1119; position: relative; overflow: hidden; }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, #1b2434 0%, #10141d 100%); text-align: center; padding: 0 18px; }
+.cover .ph b { font-size: 19px; letter-spacing: .5px; }
+.cover .ph small { font-size: 12px; color: var(--muted); letter-spacing: 2px; }
+
+.body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+.body h2 { font-size: 18px; font-weight: 700; }
+.body .tag { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.body .desc { font-size: 13px; line-height: 1.7; color: #c9d1dd; margin: 10px 0 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chips span { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .06); color: var(--muted); white-space: nowrap; }
+
+.go, .wait { margin-top: auto; display: block; text-align: center; padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.go { background: var(--red); color: #fff; border: 1px solid var(--red); }
+.go:hover { background: #f03a30; }
+.wait { border: 1px dashed rgba(255, 255, 255, .22); color: var(--muted); font-weight: 400; }
+
+footer { max-width: 1440px; margin: 26px auto 0; text-align: center; }
+footer p { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 700px) {
+  body { padding: 18px 12px 30px; }
+  header h1 { font-size: 18px; }
+  #grid { grid-template-columns: 1fr; gap: 14px; }
+}

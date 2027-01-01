@@ -195,3 +195,8 @@ body.start #panel, body.start #bottom, body.start #modes, body.start #tools, bod
   #modes, #tools, #bottom .views { scrollbar-width: none; }
   #modes::-webkit-scrollbar, #tools::-webkit-scrollbar, #bottom .views::-webkit-scrollbar { display: none; }
 }
+
+/* 查看器顶部的"返回产品选择" */
+.brand .back { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; flex: none; }
+.brand .back:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+@media (max-width: 700px) { .brand .back { padding: 5px 8px; font-size: 12px; } }

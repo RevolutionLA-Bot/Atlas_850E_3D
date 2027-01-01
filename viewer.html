@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas 850E 风冷超节点 · 互动模型</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="start">
+<canvas id="view"></canvas>
+<svg id="leaders"></svg>
+<div id="labels"></div>
+
+<header id="top">
+  <div class="brand">
+    <a class="back" href="index.html" title="返回产品选择">‹ 全部产品</a>
+    <img class="logo" src="favicon.svg" alt="">
+    <div>
+      <h1 id="pname">Atlas 850E 风冷超节点</h1>
+      <p id="ptag">1:5 互动模型</p>
+    </div>
+  </div>
+  <nav id="modes">
+    <button id="btn-start" class="ghost">首页</button>
+    <button data-mode="home" class="on">整机外观</button>
+    <button data-mode="explode">拆开看</button>
+    <button data-mode="front">前面板</button>
+    <button data-mode="ops">换件</button>
+  </nav>
+  <div id="tools">
+    <button id="tree-toggle" class="ghost">部件清单</button>
+    <button id="btn-config" class="ghost">改配置</button>
+    <button id="btn-quiz" class="ghost">找零件</button>
+    <button id="btn-spin" class="ghost">自动旋转</button>
+    <button id="btn-shot" class="ghost">截图</button>
+  </div>
+</header>
+
+<aside id="left">
+  <div class="ph">部件清单 <span id="cnt"></span><button id="tree-close" class="ghost">收起</button></div>
+  <div id="tree"></div>
+</aside>
+
+<section id="panel"></section>
+
+<footer id="bottom">
+  <div class="views" id="views">
+    <button data-view="iso" class="on">立体</button>
+    <button data-view="front">正面</button>
+    <button data-view="rear">背面</button>
+    <button data-view="left">左侧</button>
+    <button data-view="right">右侧</button>
+    <button data-view="top">顶部</button>
+  </div>
+  <div class="slider">
+    <label for="explode">拆开程度</label>
+    <input type="range" id="explode" min="0" max="100" value="0">
+    <output id="explode-val">0%</output>
+  </div>
+  <button id="btn-reset" class="ghost">复位</button>
+</footer>
+
+<div id="tip"></div>
+<div id="toast"></div>
+
+<div id="start">
+  <div class="start-box">
+    <h2>想看什么？</h2>
+    <p>选一个，模型会自己摆好位置。</p>
+    <div class="cards">
+      <button data-go="home"><b>整机外观</b><span>转着看一圈，点哪里看哪里</span></button>
+      <button data-go="explode"><b>拆开看内部</b><span>一键散开，89 个零件逐层展开</span></button>
+      <button data-go="front"><b>前面板</b><span>每个接口是什么、做什么用</span></button>
+      <button data-go="ops"><b>换件</b><span>拉出抽屉、换电源、换硬盘</span></button>
+    </div>
+    <div class="more"><button data-go="config" class="ghost">改配置看变化</button><button data-go="quiz" class="ghost">玩个找零件小游戏</button></div>
+  </div>
+</div>
+
+<div id="loading"><div class="ld-box"><div class="ld-t">欢迎来到昇腾世界</div><div class="ld-bar"><i id="ld-fill"></i></div><div class="ld-n" id="ld-n">0%</div></div></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="products.js"></script>
+<script>
+/* 按 ?p=产品id 加载对应产品的数据与脚本；双击离线打开时退回普通脚本加载 */
+(function () {
+  var q = new URLSearchParams(location.search), pid = q.get('p') || '850e';
+  var list = window.PRODUCTS || [], P = list.filter(function (x) { return x.id === pid; })[0] || list[0];
+  if (!P) { document.getElementById('ld-n').textContent = '产品清单缺失，请刷新重试'; return; }
+  var base = 'products/' + P.id + '/', TOTAL = P.total;
+  document.title = P.name + ' · 互动模型';
+  var nm = document.getElementById('pname'), tg = document.getElementById('ptag');
+  if (nm) nm.textContent = P.name;
+  if (tg) tg.textContent = P.tag;
+  var fill = document.getElementById('ld-fill'), num = document.getElementById('ld-n');
+  function prog(p, txt) {
+    var v = Math.max(0, Math.min(1, p));
+    if (fill) fill.style.width = Math.round(v * 100) + '%';
+    if (num) num.textContent = txt || Math.round(v * 100) + '%';
+  }
+  function add(src, cb) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = function () { cb(); }; s.onerror = function () { cb(new Error(src)); };
+    document.body.appendChild(s);
+  }
+  function boot() { add(base + 'app.js', function () { add(base + 'ui.js', function () {}); }); }
+  function byScript() {
+    prog(0, '正在加载模型…');
+    add(base + 'model.js', function (err) { if (err) prog(0, '模型加载失败，请刷新重试'); else boot(); });
+  }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
+  add(base + 'panel.js', function () {
+    if (!window.fetch || !/^https?:$/.test(location.protocol)) { byScript(); return; }
+    fetch(base + 'model.js').then(function (r) {
+      if (!r.ok || !r.body) throw new Error('http ' + r.status);
+      var rd = r.body.getReader(), got = 0, chunks = [];
+      return (function pump() {
+        return rd.read().then(function (c) {
+          if (c.done) return chunks;
+          chunks.push(c.value); got += c.value.length; prog(got / TOTAL);
+          return pump();
+        });
+      })();
+    }).then(function (chunks) {
+      var u = URL.createObjectURL(new Blob(chunks, { type: 'text/javascript' })), s = document.createElement('script');
+      s.src = u;
+      s.onload = function () { URL.revokeObjectURL(u); prog(1); boot(); };
+      s.onerror = function () { URL.revokeObjectURL(u); byScript(); };
+      document.body.appendChild(s);
+    }).catch(byScript);
+  });
+})();
+</script>
+</body>
+</html>

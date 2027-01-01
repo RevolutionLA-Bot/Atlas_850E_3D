@@ -1,6 +1,6 @@
-# Atlas 850E 风冷超节点 · 1:5 互动模型
+# 昇腾 950 系列产品 · 1:5 互动模型
 
-网页版 3D 互动模型，可以转着看、拆开看、看接口、演示换件。
+网页版 3D 互动模型：先像选英雄一样选产品，进去之后可以转着看、拆开看、看接口、演示换件。
 
 **线上地址** → https://atlas850e.cn/
 
@@ -21,16 +21,23 @@
 ## 说明
 
 - 纯静态网页，双击 `index.html` 就能离线打开
-- 89 个零件、134 个接口区域，名称和用途对照技术白皮书整理
+- 首页是产品选择页，点卡片进 `viewer.html?p=<产品id>`
+- 目前已上线 Atlas 850E 风冷超节点：89 个零件、134 个接口区域，名称和用途对照技术白皮书整理
 - 换件场景标出了哪些部件不停机可换、哪些要断电
+- Atlas 650 服务器、Atlas 150 加速卡、Atlas 950 SuperPoD 液冷超节点在建模中，卡片上标着"制作中"
 - 建模与上线全过程见 [MODELING.md](MODELING.md)，含脚本、坐标、验证方法、踩过的坑和「克隆到别的产品」改动清单
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `index.html` `style.css` `app.js` `ui.js` | 页面与交互 |
-| `data/model.js` | 零件模型数据 |
-| `data/panel.js` | 前面板接口区域与说明文字 |
+| `index.html` `home.css` `products.js` | 产品选择页与产品清单 |
+| `viewer.html` | 查看器骨架，按 `?p=` 加载对应产品 |
+| `style.css` | 查看器样式 |
+| `products/<id>/model.js` | 该产品的零件模型数据 |
+| `products/<id>/panel.js` | 该产品的接口区域与说明文字 |
+| `products/<id>/app.js` `ui.js` | 该产品的交互逻辑 |
+| `products/<id>/cover.png` | 选择页卡片封面 |
+| `sw.js` | 离线缓存 |
 | `lib/` | three.js |
 | `docs/` | 本页截图 |
