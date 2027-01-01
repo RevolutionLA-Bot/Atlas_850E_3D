@@ -278,7 +278,7 @@
   $('#btn-start').addEventListener('click', function () { document.body.classList.add('start'); });
   document.querySelectorAll('#start [data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
   document.querySelectorAll('#views button').forEach(function (b) { b.addEventListener('click', function () { A.fitView(b.getAttribute('data-view')); }); });
-  $('#btn-spin').addEventListener('click', function () { state.spin = !state.spin; syncTools(); });
+  $('#btn-spin').addEventListener('click', function () { state.spin = !state.spin; state.spinPaused = false; syncTools(); });
   $('#btn-config').addEventListener('click', function () { go(state.mode === 'config' ? 'home' : 'config'); });
   $('#btn-quiz').addEventListener('click', function () { if (state.quiz) quitQuiz(); else go('quiz'); });
   $('#btn-shot').addEventListener('click', function () { A.shot(); A.toast('已保存截图', 'ok'); });
