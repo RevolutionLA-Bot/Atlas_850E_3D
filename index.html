@@ -3,75 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>昇腾 950 系列产品 · 互动模型</title>
+<title>昇腾 950 系列产品</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
 <header>
   <img class="logo" src="favicon.svg" alt="">
-  <div>
-    <h1>昇腾 950 系列产品 · 互动模型</h1>
-    <p>选一个产品，拆开看它的内部结构</p>
-  </div>
+  <h1>昇腾 950 系列产品</h1>
 </header>
 
-<main id="grid" aria-label="产品列表"></main>
-
-<footer>
-  <p>1:5 便携演示模型 · 零件与接口对照各产品技术白皮书整理 · 键盘 ← → 选择，回车进入</p>
-</footer>
+<main id="stage">
+  <button class="nav prev" id="prev" aria-label="上一个">‹</button>
+  <div id="track"></div>
+  <button class="nav next" id="next" aria-label="下一个">›</button>
+</main>
 
 <script src="products.js"></script>
 <script>
-/* 选英雄页：把 products.js 里的清单渲染成卡片；做好的产品能进查看器，没做的标"制作中"。 */
+/* 选英雄：一次只在中间放大显示一个产品，两侧的缩小半透明；左右滑动或方向键切换，点中间那个进入。 */
 (function () {
-  var grid = document.getElementById('grid'), list = window.PRODUCTS || [], sel = 0;
+  var track = document.getElementById('track'), all = window.PRODUCTS || [];
+  var narrow = window.innerWidth < 700;
+  var order = narrow ? ['150', '650', '850e', '950'] : all.map(function (p) { return p.id; });
+  var list = order.map(function (id) { return all.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+  var sel = 0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function card(p, i) {
     var el = document.createElement('article');
-    el.className = 'card' + (p.ready ? '' : ' soon');
-    el.setAttribute('tabindex', '0');
+    el.className = 'card';
     el.setAttribute('data-i', i);
-    var cover = p.cover
-      ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '" loading="lazy">'
-      : '<div class="ph"><b>' + esc(p.name) + '</b><small>模型制作中</small></div>';
+    var cover = p.cover ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '">' : '<div class="ph"><b>' + esc(p.name) + '</b></div>';
     var chips = (p.specs || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
-    var act = p.ready
-      ? '<a class="go" href="viewer.html?p=' + esc(p.id) + '">进入模型</a>'
-      : '<span class="wait">制作中</span>';
-    el.innerHTML = '<div class="cover">' + cover + '</div>' +
-      '<div class="body"><h2>' + esc(p.name) + '</h2><p class="tag">' + esc(p.tag) + '</p>' +
-      '<p class="desc">' + esc(p.desc) + '</p><div class="chips">' + chips + '</div>' + act + '</div>';
-    el.addEventListener('mouseenter', function () { pick(i); });
-    el.addEventListener('focus', function () { pick(i); });
-    el.addEventListener('click', function (e) { if (e.target.tagName !== 'A') open(i); });
-    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); } });
+    el.innerHTML = '<div class="cover">' + cover + '</div><div class="body">' +
+      '<h2>' + esc(p.name) + '</h2><p class="tag">' + esc(p.tag) + '</p>' +
+      '<p class="desc">' + esc(p.desc) + '</p><div class="chips">' + chips + '</div>' +
+      '<button class="go">进入</button></div>';
+    el.addEventListener('click', function () { if (i === sel) open(i); else pick(i); });
     return el;
   }
 
-  function pick(i) {
-    sel = (i + list.length) % list.length;
-    var cards = grid.querySelectorAll('.card');
-    for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('on', k === sel);
+  function lay() {
+    var cards = track.querySelectorAll('.card'), n = cards.length;
+    for (var k = 0; k < n; k++) {
+      var off = k - sel;
+      if (off > n / 2) off -= n;            // 首尾相接：最后一个排在第一个左边
+      if (off < -n / 2) off += n;
+      cards[k].setAttribute('data-off', Math.abs(off) > 2 ? 'far' : String(off));
+      cards[k].classList.toggle('on', off === 0);
+    }
   }
 
-  function open(i) {
-    var p = list[i];
-    if (p && p.ready) location.href = 'viewer.html?p=' + encodeURIComponent(p.id);
-  }
+  function pick(i) { sel = (i + list.length) % list.length; lay(); }
+  function open(i) { var p = list[i]; if (p && p.ready) location.href = 'viewer.html?p=' + encodeURIComponent(p.id); }
 
-  list.forEach(function (p, i) { grid.appendChild(card(p, i)); });
+  list.forEach(function (p, i) { track.appendChild(card(p, i)); });
   var first = list.findIndex(function (p) { return p.ready; });
-  pick(first < 0 ? 0 : first);
+  sel = first < 0 ? 0 : first;
+  lay();
 
+  document.getElementById('prev').addEventListener('click', function () { pick(sel - 1); });
+  document.getElementById('next').addEventListener('click', function () { pick(sel + 1); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { pick(sel + 1); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { pick(sel - 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { pick(sel - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { pick(sel + 1); e.preventDefault(); }
     else if (e.key === 'Enter') { open(sel); }
   });
+
+  var x0 = null;
+  track.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  track.addEventListener('touchend', function (e) {
+    if (x0 == null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) pick(sel + (dx < 0 ? 1 : -1));
+    x0 = null;
+  }, { passive: true });
 })();
 </script>
 </body>

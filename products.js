@@ -8,7 +8,7 @@ window.PRODUCTS = [
   {
     id: '850e',
     name: 'Atlas 850E 风冷超节点',
-    tag: '14U 风冷 · 8 颗昇腾 950DT · 1:5 互动模型',
+    tag: '14U 风冷 · 8 颗昇腾 950DT',
     total: 7074517,
     ready: true,
     cover: 'products/850e/cover.png',
@@ -18,7 +18,7 @@ window.PRODUCTS = [
   {
     id: '650',
     name: 'Atlas 650 服务器',
-    tag: '14U 风冷 · 8 颗昇腾 950PR · 1:5 互动模型',
+    tag: '14U 风冷 · 8 颗昇腾 950PR',
     total: 6865308,
     ready: true,
     cover: 'products/650/cover.png',
@@ -28,8 +28,8 @@ window.PRODUCTS = [
   {
     id: '150',
     name: 'Atlas 150 加速卡',
-    tag: 'PCIe 标卡 · 昇腾 950PR · 1:5 互动模型',
-    total: 647725,
+    tag: 'PCIe 标卡 · 昇腾 950PR',
+    total: 647520,
     ready: true,
     cover: 'products/150/cover.png',
     desc: '一张 PCIe 标卡就能起步的推理卡：84 GB HBM、1.4 TB/s 带宽，支持 2 卡、4 卡灵衢互联。',
@@ -38,7 +38,7 @@ window.PRODUCTS = [
   {
     id: '950',
     name: 'Atlas 950 SuperPoD 液冷超节点',
-    tag: '16 计算柜 + 4 互联柜 · 最大 1024 卡 · 1:5 互动模型',
+    tag: '16 计算柜 + 4 互联柜 · 最大 1024 卡',
     total: 627709,
     ready: true,
     cover: 'products/950/cover.png',
