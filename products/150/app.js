@@ -60,10 +60,10 @@
   /* ---------- 动作定义 ---------- */
   // 爆炸图：外壳整体上抬，散热齿和均热板向后，芯片和内存向前，挡板向左，卡尾连接器向右
   var REL = [
-    [/^DARK_外壳$/, 0, 20, 50], [/^WHITE_外壳装饰线$/, 0, 20, 50],      // 往上 + 往后拿开：外壳在最后面，不会挡住散热齿
-    [/^METAL_散热齿$/, 0, 6, 14], [/^METAL_均热板$/, 0, 3, 12],      // 往后 + 往上：抬起来的外壳和主板之间才看得见
-    [/^METAL_昇腾950PR芯片$/, 0, -3, 0], [/^DARK_HBM内存$/, 0, -3, 0],
-    [/^GOLD_/, 0, -8, 0],
+    [/^DARK_外壳$/, 0, 50, 20], [/^WHITE_外壳装饰线$/, 0, 50, 20],      // 往后 + 往上拿开：外壳在最上面，拿开才看得见里面
+    [/^METAL_散热齿$/, 0, 14, 0], [/^METAL_均热板$/, 0, 12, 0],      // 往后抽出来：散热齿在主板下面，往后滑出
+    [/^METAL_昇腾950PR芯片$/, 0, 0, 3], [/^DARK_HBM内存$/, 0, 0, 3],
+    [/^GOLD_/, 0, 0, 8],
     [/^METAL_挡板$/, -10, 0, 0], [/^METAL_挡板螺钉$/, -16, 0, 0],
     [/^DARK_电源连接器$/, 10, 0, 0], [/^METAL_电源连接器针脚$/, 16, 0, 0], [/^LBL_铭牌$/, 22, 0, 0]
   ];
@@ -225,7 +225,7 @@
   function resetAll() {
     parts.forEach(function (p) { p.e = 0; p.uT.set(0, 0, 0); p.u.set(0, 0, 0); p.vis = true; p.mesh.visible = true; });
     state.step = state.stepF = 0; select(null);
-    state.noLabels = false; state.spin = false;
+    state.noLabels = false; state.spin = state.spinPaused = false;
     setMode('home'); fitView('iso'); toast('已恢复装配状态');
   }
 
@@ -339,7 +339,11 @@
   window.addEventListener('keydown', function (e) {
     if (e.target.tagName === 'INPUT' || document.body.classList.contains('start')) return;
     if (e.code === 'Escape') select(null);
-    else if (e.code === 'Space') { e.preventDefault(); setMode(state.mode === 'explode' ? 'home' : 'explode'); }
+    else if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.spin) { state.spinPaused = !state.spinPaused; toast(state.spinPaused ? '已定住，再按空格继续旋转' : '继续旋转'); }
+      else setMode(state.mode === 'explode' ? 'home' : 'explode');
+    }
     else if (e.code === 'KeyR') { parts.forEach(function (p) { p.uT.set(0, 0, 0); }); fitView('iso'); }
   });
 
@@ -382,7 +386,7 @@
   function animate() {
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), .05), k = 1 - Math.pow(.002, dt);
-    if (state.spin && !drag && !camT) { var v = camera.position.clone().sub(controls.target); v.applyAxisAngle(V(0, 0, 1), dt * .35); camera.position.copy(controls.target).add(v); }
+    if (state.spin && !state.spinPaused && !drag && !camT) { var v = camera.position.clone().sub(controls.target); v.applyAxisAngle(V(0, 0, 1), dt * .35); camera.position.copy(controls.target).add(v); }
     state.stepF += (state.step - state.stepF) * k;
     parts.forEach(function (p) {
       p.eC += (p.e - p.eC) * k; p.u.lerp(p.uT, k);
