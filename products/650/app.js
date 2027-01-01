@@ -36,13 +36,13 @@
   var INFO = [
     [/^DARK_展示底座$/, '展示底座', '模型的底座，真机没有。正面刻有型号铭牌，四角有脚垫位。'],
     [/^METAL_机框总成$/, '机框总成', '14U 银色机框。里面集成了 30 个风扇组成的风扇墙、Cable 背板、电源背板和供电铜排，真机上这些和机框是一个整体。'],
-    [/^DARK_NPU抽屉A\d面板$/, 'NPU 抽屉前面板', '黑色前面板：两个 QSFP 光模块居中，16 个 OSFP 光口分 4 组排在下方，两侧和上方是蜂窝进风网。'],
+    [/^DARK_NPU抽屉A\d面板$/, 'NPU 抽屉前面板', '黑色前面板：两个 FLEX IO 模块居中（各 2 个 QSFP 口），16 个 UB 接口（OSFP）分 4 组排在下方，两侧和上方是蜂窝进风网。'],
     [/^METAL_NPU抽屉A\d机箱$/, 'NPU 抽屉机箱', '银色机箱，里面有 4 道卡槽和带 16 个光笼子的 OSFP 光口板。抽屉推到位时，尾部连接器正好插进机框里的 Cable 背板。'],
     [/上盖$/, '抽屉上盖', '带提手槽的上盖。真机上不可拆卸，模型里做成可以拿掉，方便讲解内部结构。'],
     [/NPU导风罩/, 'NPU 导风罩', '4 个模组各一块的黑色导风罩，中间开窗露出散热齿。模型里做成和上盖一起拿掉，露出下面的电路板、连接器和提手。'],
     [/^DARK_CPU导风罩$/, 'CPU 导风罩', '盖在 CPU 散热器和内存上方的黑色导风罩，把冷风压向散热器。模型里做成和上盖一起拿掉。'],
     [/NPU模组/, 'NPU 模组', '每个模组装一颗昇腾 950PR 芯片，带散热齿和提手。整机共 8 个，单节点算力 12.488 PFLOPS@MXFP4。编号按白皮书图 4-23（服务器正视图）：下层 A1 从左到右是 NPU1～NPU4，上层 A2 是 NPU5～NPU8。'],
-    [/^PCB_UBoE/, 'UBoE 直通网卡', 'NPU 直出网络，每颗 NPU 400Gbps（单向）。每个 NPU 抽屉 2 块，面板上有两个光口。'],
+    [/^PCB_UBoE/, 'UB EXP 模组', '抽屉前部的 UB EXP 模组（或 UBoE 直通模组），面板上标 FLEX IO，每个模组 2 个 400Gbps QSFP112 光口。'],
     [/^DARK_CPU抽屉面板$/, 'CPU 抽屉前面板', '左侧是数码管和按钮区，中间 3 个 Riser 窗口，下面一排网口、USB、VGA，最下面是 10 块硬盘。'],
     [/^METAL_CPU抽屉机箱$/, 'CPU 抽屉机箱', '银色机箱，前面有 5 组硬盘架，尾部有连接器。真机上整个抽屉支持断电插拔。'],
     [/^PCB_CPU抽屉主板总成$/, '主板总成', '绿色主板，带 24 个内存插槽座、2 个 CPU 插座和 PCIe 插槽座。'],
@@ -321,6 +321,7 @@
     parts.forEach(paint);
   }
   function setMode(m) {
+    if (dual.on && !dual.keep) setDual(false);
     if (state.mode === 'ops' && m !== 'ops') { parts.forEach(function (p) { p.uT.set(0, 0, 0); }); fanBox.visible = false; }
     ['A2', 'CPU', 'A1'].forEach(function (g) { state.ops[g].out = state.ops[g].lid = false; });
     state.mode = m;
@@ -572,9 +573,41 @@
   function showFans(on) { fanBox.visible = !!on; if (on) { select(null); fitView('rear'); } }
 
   applyConfig(); fitView('iso');
+  /* ---------- 双机互联（UB16）：复制一台到正前方，画出 32 对 UB 口的光纤 ---------- */
+  var dual = { on: false, keep: false, objs: [] };
+  function setDual(on) {
+    if (on && state.mode !== 'home') { dual.keep = true; setMode('home'); dual.keep = false; }
+    dual.on = on; state.dual = on;
+    dual.objs.forEach(function (o) { scene.remove(o); });
+    dual.objs = [];
+    if (!on) { fitView('iso'); return; }
+    var CX = 44.7, GAP = 70, mat = new THREE.MeshStandardMaterial({ color: 0x39c2ff, roughness: .45, metalness: .1 });
+    parts.forEach(function (p) {
+      var m = p.mesh.clone();
+      m.rotation.z = Math.PI; m.position.set(2 * CX, -GAP, 0); m.castShadow = true;
+      scene.add(m); dual.objs.push(m);
+    });
+    Object.keys(PN.parts).forEach(function (name) {
+      if (!/NPU抽屉A\d面板/.test(name)) return;
+      var regs = PN.parts[name], groups = regs.filter(function (r) { return r.k === 'osfp'; });
+      regs.forEach(function (r) {
+        if (r.k !== 'port') return;
+        var cx = (r.b[0] + r.b[3]) / 2, cz = (r.b[2] + r.b[5]) / 2;
+        if (!groups.some(function (g) { return cx > g.b[0] && cx < g.b[3] && cz > g.b[2] && cz < g.b[5]; })) return;
+        var a = V(cx, 0, cz), b = V(2 * CX - cx, -GAP, cz), len = a.distanceTo(b);
+        var c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, len, 6), mat);
+        c.position.copy(a.clone().add(b).multiplyScalar(0.5));
+        c.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+        scene.add(c); dual.objs.push(c);
+      });
+    });
+    toast('双机互联（UB16）：两台 UB8 机型用面板上 32 对 UB 口背靠背光互联，组成 16P Full Mesh', 'ok');
+    flyTo(V(CX, -35, 58), 600, V(0.85, -0.45, 0.62).normalize());   // 从侧上方看，两台和中间的线缆都看得见
+  }
+
   window.APP = {
     parts: parts, P: P, state: state, cfg: cfg, STEPS: STEPS, info: info, grp: grp, GN: GN,
-    setMode: setMode, resetAll: resetAll, fitView: fitView, flyTo: flyTo, select: select, toast: toast, sceneBox: sceneBox, frameBox: frameBox,
+    setMode: setMode, setDual: setDual, resetAll: resetAll, fitView: fitView, flyTo: flyTo, select: select, toast: toast, sceneBox: sceneBox, frameBox: frameBox,
     setXray: setXray, setExplode: setExplode, setStep: setStep, applyConfig: applyConfig, paint: paint, demoSwap: demoSwap,
     opsRule: opsRule, drawerOf: drawerOf, setDrawer: setDrawer, setLid: setLid, showFans: showFans, opsCam: opsCam, TIER: TIER, fan: function () { return fanBox.visible; },
     shot: function () { renderer.render(scene, camera); var a = document.createElement('a'); a.download = 'Atlas650_' + Date.now() + '.png'; a.href = canvas.toDataURL('image/png'); a.click(); },
