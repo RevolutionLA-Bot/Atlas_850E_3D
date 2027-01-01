@@ -351,7 +351,7 @@
     parts.forEach(function (p) { p.e = 0; p.uT.set(0, 0, 0); p.u.set(0, 0, 0); });
     cfg.mem = 24; cfg.hdd = 10; cfg.nicA = cfg.nicB = cfg.raid = true; applyConfig();
     state.step = state.stepF = 0; select(null);
-    state.noLabels = false; state.spin = false; if (state.xray) setXray(false);
+    state.noLabels = false; state.spin = state.spinPaused = false; if (state.xray) setXray(false);
     setMode('home'); fitView('iso'); toast('已恢复装配状态');
   }
 
@@ -471,7 +471,11 @@
   window.addEventListener('keydown', function (e) {
     if (e.target.tagName === 'INPUT' || document.body.classList.contains('start')) return;
     if (e.code === 'Escape') select(null);
-    else if (e.code === 'Space') { e.preventDefault(); setMode(state.mode === 'explode' ? 'home' : 'explode'); }
+    else if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.spin) { state.spinPaused = !state.spinPaused; toast(state.spinPaused ? '已定住，再按空格继续旋转' : '继续旋转'); }
+      else setMode(state.mode === 'explode' ? 'home' : 'explode');
+    }
     else if (e.code === 'KeyR') { parts.forEach(function (p) { p.uT.set(0, 0, 0); }); fitView('iso'); }
   });
 
@@ -487,7 +491,7 @@
   function animate() {
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), .05), k = 1 - Math.pow(.002, dt);
-    if (state.spin && !drag && !camT) { var v = camera.position.clone().sub(controls.target); v.applyAxisAngle(V(0, 0, 1), dt * .35); camera.position.copy(controls.target).add(v); }
+    if (state.spin && !state.spinPaused && !drag && !camT) { var v = camera.position.clone().sub(controls.target); v.applyAxisAngle(V(0, 0, 1), dt * .35); camera.position.copy(controls.target).add(v); }
     state.stepF += (state.step - state.stepF) * k;
     parts.forEach(function (p) {
       p.eC += (p.e - p.eC) * k; p.u.lerp(p.uT, k);
