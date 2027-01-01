@@ -19,7 +19,7 @@ window.PRODUCTS = [
     id: '650',
     name: 'Atlas 650 服务器',
     tag: '14U 风冷 · 8 颗昇腾 950PR',
-    total: 6865308,
+    total: 6938364,
     ready: true,
     cover: 'products/650/cover.png',
     desc: '8 卡模组形态的 AI 服务器：1 个 CPU 抽屉 + 2 个 NPU 抽屉，结构与 850E 同平台。',
