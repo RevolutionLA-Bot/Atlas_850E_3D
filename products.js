@@ -19,9 +19,9 @@ window.PRODUCTS = [
     id: '650',
     name: 'Atlas 650 服务器',
     tag: '14U 风冷 · 8 颗昇腾 950PR · 1:5 互动模型',
-    total: 0,
-    ready: false,
-    cover: '',
+    total: 6865308,
+    ready: true,
+    cover: 'products/650/cover.png',
     desc: '8 卡模组形态的 AI 服务器：1 个 CPU 抽屉 + 2 个 NPU 抽屉，结构与 850E 同平台。',
     specs: ['8 × 昇腾 950PR', '2 × 鲲鹏 950', '24 根内存', '8 NVMe + 2 SATA', '6 × 3000W 电源', '30 个风扇', '14U']
   },
@@ -29,9 +29,9 @@ window.PRODUCTS = [
     id: '150',
     name: 'Atlas 150 加速卡',
     tag: 'PCIe 标卡 · 昇腾 950PR · 1:5 互动模型',
-    total: 0,
-    ready: false,
-    cover: '',
+    total: 647725,
+    ready: true,
+    cover: 'products/150/cover.png',
     desc: '一张 PCIe 标卡就能起步的推理卡：84 GB HBM、1.4 TB/s 带宽，支持 2 卡、4 卡灵衢互联。',
     specs: ['昇腾 950PR', '84 GB HBM', '1.4 TB/s', '1561 TFLOPS@mxFP4', 'PCIe 5.0 x16', '≤600W 被动散热', '295 × 39.04 × 137 mm']
   },
@@ -39,9 +39,9 @@ window.PRODUCTS = [
     id: '950',
     name: 'Atlas 950 SuperPoD 液冷超节点',
     tag: '16 计算柜 + 4 互联柜 · 最大 1024 卡 · 1:5 互动模型',
-    total: 0,
-    ready: false,
-    cover: '',
+    total: 627709,
+    ready: true,
+    cover: 'products/950/cover.png',
     desc: '业界最大规模的商用超节点：整柜液冷、灵衢全互联，最大 1024 颗昇腾 950DT 统一编址。',
     specs: ['最大 1024 × 昇腾 950DT', '最大 256 × 鲲鹏 950', '2 EFLOPS@mxFP4', '256 TB 统一内存', '液冷 + 风冷', '计算柜 2250 × 600 × 1400 mm']
   }
