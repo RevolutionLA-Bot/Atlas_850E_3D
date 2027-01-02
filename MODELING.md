@@ -7,7 +7,7 @@
 ## 0. 一句话流程
 
 白皮书逐图核对 → FreeCAD 脚本化建模 → Blender 导出网页数据 → 生成着色区域数据 →
-网页交互逻辑 → 无头浏览器实测 → GitHub Pages 上线。
+网页交互逻辑 → 无头浏览器实测 → 华为云 OBS 托管上线（GitHub Pages 为备用）。
 
 本项目成品：89 个零件、134 个接口区域、227596 个顶点、455300 个三角形，
 模型数据 7,074,517 字节（gzip 后约 1.5 MB），站点 https://atlas850e.cn/ 。
@@ -274,7 +274,51 @@ window.PANEL = { mats, kinds, parts, rel, base };
 
 ## 8. 第七步：上线
 
-站点走 GitHub Pages + 自定义域名（apex 用 4 条 A 记录，www 用 CNAME，强制 HTTPS）。
+### 8.0 现在走的是华为云 OBS（2027-01-02 起）
+
+> 主要给国内用户访问，且 atlas850e.cn **没有 ICP 备案**，所以只能放**中国-香港**的桶
+> （大陆区域的桶一旦要绑定自定义域名，华为云强制要求备案接入）。香港桶不需要备案，
+> 实测本机首字节 0.44s（GitHub Pages 国内直连经常 2s 以上）。
+
+**走过的步骤（控制台操作，2027-01-02 实测）**
+
+1. **建桶**：OBS 控制台 → 创建桶 → 区域选「中国-香港」→ 桶名 `www.atlas850e.cn`
+   （照 liiang.cn 的惯例用域名做桶名；名字里带 `.` 会提示“影响桶域名证书校验”，不影响用）
+   → 多AZ / 标准存储 → **阻止公共访问 关掉**（不关静态网站匿名读不了）
+   → **桶策略选“公共读”**（会弹二次确认“我已知晓”）
+2. **上传 29 个文件**（根目录 7 + `lib/` 2 + 四个产品各 5）：
+   控制台「上传对象」→ 选「指定目录」填前缀（如 `products/850e/`）→「添加文件」。
+   - 浏览器扩展的 `setFiles` 会被策略拒（Not allowed），要走**系统「打开」对话框**敲带引号的完整路径；
+   - 路径长用 `subst X: <目录>` 缩短（对话框文件名框约 259 字符上限）；
+   - **6.75MB 的 model.js 第一次会失败，点「重试」第二次成功**（实测两次都这样，别慌）。
+3. **静态网站托管**：数据管理 → 静态网站托管 → 开关打开，“配置到当前桶”，默认首页 `index.html`，
+   404 规则 Redirect + 默认 404 页面 `index.html`。
+4. **绑定自定义域名**：基础配置 → 域名管理 → 添加自定义域名，
+   把 `atlas850e.cn` 和 `www.atlas850e.cn` 两个都加上（一键解析不管用，要手动改 DNS）。
+   - OBS 给的 CNAME 目标：`www.atlas850e.cn.obs.ap-southeast-1.myhuaweicloud-custom.com`
+5. **云解析改记录**（华为云 DNS 允许**裸域直接写 CNAME**）：
+   把 `atlas850e.cn` 原来 4 条 A 记录（GitHub Pages 的 185.199.x）**“修改记录集”直接把类型改成 CNAME**
+   + 记录值换成上面的目标；`www.atlas850e.cn` 的旧 CNAME 同样改。
+   - 账号开了**操作保护**，改记录会弹“操作确认”，要**手机短信验证码**（让用户自己填，别让用户把码发到聊天里）；
+   - 一次验证通过后同一会话内再改可能不再要码；
+   - 生效：nslookup 看 CNAME + `curl http://atlas850e.cn/` 应该 200。
+6. **HTTPS**（证书 Let's Encrypt，HTTP-01）：
+   - 本机没有 acme.sh/certbot，用 Python `cryptography` + `requests` 写的最小 ACME 脚本
+     （临时目录 `atlas850e/acme/acme.py`，两步：`new` 下单打印验证文件 → 上传 → `go` 触发验证+出证书）；
+   - 验证文件传到桶里 `.well-known/acme-challenge/<token>`（上传对象时指定目录 `.well-known/acme-challenge/`）；
+   - 证书覆盖两个域名（SAN），有效期 89 天；
+   - 上传到 CCM（云证书与管理服务）→ SSL证书管理 → **上传证书**：名称 `le-atlas850e-cn`，
+     证书文件 paste `fullchain.pem`，证书私钥 paste `cert.key`（占位提示讲 RSA，EC 的 `BEGIN PRIVATE KEY` 也认）；
+   - 回 OBS 域名管理 → 每个域名的「自定义域名HTTPS配置」→ 配置 → 状态开 → 证书选 `le-atlas850e-cn` → 确定；
+   - 生效有几十秒延迟，`curl -I https://atlas850e.cn/` 等到 200。
+7. **到期续签**：证书 89 天（`le-atlas850e-cn`，2027-04-02 到期）。续期要重跑 ACME + 在 CCM 覆盖上传 + OBS 里重选证书。
+
+**线上验证**：两个域名逐个 curl（HTTP/HTTPS 都是 200、文件大小对），
+再无头 Edge 打开 `https://atlas850e.cn/index.html` → 4 张卡片 → `viewer.html?p=850e` → `APP.parts.length===89`、零报错。
+
+### 8.1 备用：GitHub Pages
+
+站点也可以走 GitHub Pages + 自定义域名（apex 用 4 条 A 记录，www 用 CNAME，强制 HTTPS）。
 仓库是公开的，Pages 从 main 分支根目录发布。
 
 上传方式一：GitHub 网页的上传页（`/upload/main`、`/upload/main/data`、`/upload/main/docs`），
