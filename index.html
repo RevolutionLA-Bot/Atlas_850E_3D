@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>昇腾 950 系列产品</title>
+<meta name="description" content="华为昇腾 950 系列产品 3D 互动模型：Atlas 850E 风冷超节点、Atlas 650 服务器、Atlas 150 加速卡、Atlas 950 SuperPoD 液冷超节点。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="home.css">
 </head>
@@ -14,58 +15,148 @@
 </header>
 
 <main id="stage">
-  <button class="nav prev" id="prev" aria-label="上一个">‹</button>
-  <div id="track"></div>
-  <button class="nav next" id="next" aria-label="下一个">›</button>
+  <div id="showcase">
+    <div id="glow"></div>
+    <button class="nav prev" id="prev" aria-label="上一个">‹</button>
+    <button class="nav next" id="next" aria-label="下一个">›</button>
+  </div>
+
+  <section id="info">
+    <h2 id="pname"></h2>
+    <p class="tag" id="ptag"></p>
+    <p class="desc" id="pdesc"></p>
+    <div class="chips" id="pchips"></div>
+    <button id="enter">进入互动模型</button>
+  </section>
+  <div id="hint">← → 切换 · 点两侧设备转到中间 · 点中间进入互动模型</div>
 </main>
 
 <script src="products.js"></script>
 <script>
-/* 选英雄：一次只在中间放大显示一个产品，两侧的缩小半透明；左右滑动或方向键切换，点中间那个进入。 */
+/* 展示架：中间是舞台中央（产品自动旋转、最亮最大），两侧产品变暗变小；
+   左右切换时产品轮转到中间，没有卡片边框。 */
 (function () {
-  var track = document.getElementById('track'), all = window.PRODUCTS || [];
-  var narrow = window.innerWidth < 700;
-  var order = narrow ? ['150', '650', '850e', '950'] : all.map(function (p) { return p.id; });
-  var list = order.map(function (id) { return all.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
-  var sel = 0;
+  var all = window.PRODUCTS || [];
+  var list = all.slice();
+  var N = 24;              // 每个产品 24 帧，绕竖轴每帧 15°
+  var PERIOD = 3600;       // 转一圈 3.6 秒
+  var noMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var MASKS = {
+  '150': '0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111100000000000000000000011111111111111000000000000000000111111111111110000000000000000011111111111111110000000000000000111111111111111100000000000000001111111111111111000000000000000011111111111111110000000000000000011111111111111100000000000000000001111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '650': '0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111110000000000000011111111111111111111000000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111110000000000011111111111111111111100000000000011111111111111111111000000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000011111111111111111000000000000000001111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '850e': '0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111110000000000000000111111111111111111110000000000011111111111111111111110000000001111111111111111111111110000000011111111111111111111111100000000111111111111111111111111000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000001111111111111111111100000000000001111111111111111110000000000000000011111111111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+  '950': '0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111000000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000001111111111111111111111000000000011111111111111111111110000000000111111111111111111111100000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000111111111111111111110000000000001111111111111111111100000000000011111111111111111111000000000000011111111111111111100000000000000001111111111111100000000000000000000011111111000000000000',
+};
+  var showcase = document.getElementById('showcase');
+  var items = [], st8 = [], sel = 0, raf = 0, t0 = 0, shown = 0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  function card(p, i) {
-    var el = document.createElement('article');
-    el.className = 'card';
-    el.setAttribute('data-i', i);
-    var cover = p.cover ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '">' : '<div class="ph"><b>' + esc(p.name) + '</b></div>';
-    var chips = (p.specs || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
-    el.innerHTML = '<div class="cover">' + cover + '</div><div class="body">' +
-      '<h2>' + esc(p.name) + '</h2><p class="tag">' + esc(p.tag) + '</p>' +
-      '<p class="desc">' + esc(p.desc) + '</p><div class="chips">' + chips + '</div>' +
-      '<button class="go">进入</button></div>';
-    el.addEventListener('click', function () { if (i === sel) open(i); else pick(i); });
-    return el;
+  var TS = 480, COLS = 6;   // 雪碧图：6 列 × 4 行，每格 480×480 是一帧
+  function drawTile(st, i, alpha) {
+    st.ctx.globalAlpha = alpha;
+    st.ctx.drawImage(st.sheet, (i % COLS) * TS, Math.floor(i / COLS) * TS, TS, TS, 0, 0, TS, TS);
+    st.ctx.globalAlpha = 1;
+  }
+  function drawPoster(st) { if (st.sheet) drawTile(st, 0, 1); }
+
+  function frame(ts) {
+    raf = 0;
+    var st = st8[sel];
+    if (!st || !st.sheet) return;
+    if (!t0) t0 = ts - shown * (PERIOD / N);
+    var t = ((ts - t0) / (PERIOD / N)) % N;
+    if (t < 0) t += N;
+    var i = Math.floor(t), f = t - i;
+    drawTile(st, i, 1);
+    if (f > 0.004) drawTile(st, (i + 1) % N, f);
+    shown = t;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  function start() {
+    stop(); t0 = 0; shown = 0;
+    var st = st8[sel];
+    if (!st) return;
+    if (noMotion) { drawPoster(st); return; }
+    if (st.sheet) raf = requestAnimationFrame(frame);
   }
 
   function lay() {
-    var cards = track.querySelectorAll('.card'), n = cards.length;
+    var n = items.length;
     for (var k = 0; k < n; k++) {
       var off = k - sel;
-      if (off > n / 2) off -= n;            // 首尾相接：最后一个排在第一个左边
+      if (off > n / 2) off -= n;
       if (off < -n / 2) off += n;
-      cards[k].setAttribute('data-off', Math.abs(off) > 2 ? 'far' : String(off));
-      cards[k].classList.toggle('on', off === 0);
+      var offAttr = off === 2 ? 'far-r' : off === -2 ? 'far-l' : Math.abs(off) > 2 ? 'far-r' : String(off);
+      items[k].setAttribute('data-off', offAttr);
     }
   }
 
-  function pick(i) { sel = (i + list.length) % list.length; lay(); }
+  function info() {
+    var p = list[sel];
+    document.getElementById('pname').textContent = p.name;
+    document.getElementById('ptag').textContent = p.tag || '';
+    document.getElementById('pdesc').textContent = p.desc || '';
+    document.getElementById('pchips').innerHTML = (p.specs || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
+    var box = document.getElementById('info');
+    box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
+  }
+
+  function pick(i) { sel = (i + list.length) % list.length; lay(); info(); start(); }
   function open(i) { var p = list[i]; if (p && p.ready) location.href = 'viewer.html?p=' + encodeURIComponent(p.id); }
 
-  list.forEach(function (p, i) { track.appendChild(card(p, i)); });
+  list.forEach(function (p, i) {
+    var el = document.createElement('div');
+    el.className = 'item'; el.setAttribute('data-off', 'far-r'); el.setAttribute('data-pid', p.id); el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', p.name);
+    var cv = document.createElement('canvas'); cv.width = TS; cv.height = TS;
+    el.appendChild(cv);
+    showcase.insertBefore(el, showcase.firstChild);
+    items.push(el);
+    var st = { ctx: cv.getContext('2d'), sheet: null, mask: MASKS[p.id] || null };
+    st8.push(st);
+    var im = new Image();
+    im.onload = (function (st, i, im) {
+      return function () { st.sheet = im; drawPoster(st); if (i === sel) start(); };
+    })(st, i, im);
+    im.src = 'home/' + encodeURIComponent(p.id) + '.webp';
+  });
+
+  // 轮廓命中（按 z 顺序从最上面找）：点中产品像素才算数，透明区域不拦截
+  function hit(i, x, y) {
+    var m = st8[i].mask; if (!m) return false;
+    var r = items[i].getBoundingClientRect();
+    var u = (x - r.left) / r.width, v = (y - r.top) / r.height;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+    var gx = Math.floor(u * 32), gy = Math.floor(v * 32);
+    return m[gy * 32 + gx] === '1';
+  }
+  function hitTest(x, y) {
+    var offs = items.map(function (el, i) { var o = parseInt(el.getAttribute('data-off'), 10); return { i: i, o: isNaN(o) ? 99 : Math.abs(o) }; });
+    offs.sort(function (a, b) { return a.o - b.o; });
+    for (var k = 0; k < offs.length; k++) { if (offs[k].o <= 1 && hit(offs[k].i, x, y)) return offs[k].i; }
+    return -1;
+  }
+  showcase.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.nav')) return;
+    var i = hitTest(e.clientX, e.clientY);
+    if (i < 0) return;
+    if (i === sel) open(i); else pick(i);
+  });
+  showcase.addEventListener('mousemove', function (e) {
+    showcase.style.cursor = hitTest(e.clientX, e.clientY) >= 0 ? 'pointer' : '';
+  });
+
   var first = list.findIndex(function (p) { return p.ready; });
   sel = first < 0 ? 0 : first;
-  lay();
+  lay(); info(); start();
 
   document.getElementById('prev').addEventListener('click', function () { pick(sel - 1); });
   document.getElementById('next').addEventListener('click', function () { pick(sel + 1); });
+  document.getElementById('enter').addEventListener('click', function () { open(sel); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowLeft') { pick(sel - 1); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { pick(sel + 1); e.preventDefault(); }
@@ -73,8 +164,8 @@
   });
 
   var x0 = null;
-  track.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-  track.addEventListener('touchend', function (e) {
+  showcase.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  showcase.addEventListener('touchend', function (e) {
     if (x0 == null) return;
     var dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 40) pick(sel + (dx < 0 ? 1 : -1));

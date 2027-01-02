@@ -573,7 +573,7 @@
   function showFans(on) { fanBox.visible = !!on; if (on) { select(null); fitView('rear'); } }
 
   applyConfig(); fitView('iso');
-  /* ---------- 双机互联（UB16）：复制一台到正前方，画出 32 对 UB 口的光纤 ---------- */
+  /* ---------- 双机互联（UB16）：两台 UB8 背靠背 — 32 根光缆 + 16P Full Mesh 逻辑层 ---------- */
   var dual = { on: false, keep: false, objs: [] };
   function setDual(on) {
     if (on && state.mode !== 'home') { dual.keep = true; setMode('home'); dual.keep = false; }
@@ -581,12 +581,15 @@
     dual.objs.forEach(function (o) { scene.remove(o); });
     dual.objs = [];
     if (!on) { fitView('iso'); return; }
-    var CX = 44.7, GAP = 70, mat = new THREE.MeshStandardMaterial({ color: 0x39c2ff, roughness: .45, metalness: .1 });
+    var CX = 44.7, GAP = 70;
+    // 1) 第二台：整体复制、绕 z 轴转 180°，摆到正前方（y 负方向）
     parts.forEach(function (p) {
       var m = p.mesh.clone();
       m.rotation.z = Math.PI; m.position.set(2 * CX, -GAP, 0); m.castShadow = true;
       scene.add(m); dual.objs.push(m);
     });
+    // 2) 32 根物理光缆：面板上的 UB 口（OSFP 800G）口对口
+    var cabMat = new THREE.MeshStandardMaterial({ color: 0x39c2ff, roughness: .45, metalness: .1, transparent: true, opacity: .95 });
     Object.keys(PN.parts).forEach(function (name) {
       if (!/NPU抽屉A\d面板/.test(name)) return;
       var regs = PN.parts[name], groups = regs.filter(function (r) { return r.k === 'osfp'; });
@@ -595,14 +598,39 @@
         var cx = (r.b[0] + r.b[3]) / 2, cz = (r.b[2] + r.b[5]) / 2;
         if (!groups.some(function (g) { return cx > g.b[0] && cx < g.b[3] && cz > g.b[2] && cz < g.b[5]; })) return;
         var a = V(cx, 0, cz), b = V(2 * CX - cx, -GAP, cz), len = a.distanceTo(b);
-        var c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, len, 6), mat);
+        var c = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, len, 6), cabMat);
         c.position.copy(a.clone().add(b).multiplyScalar(0.5));
         c.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
         scene.add(c); dual.objs.push(c);
       });
     });
-    toast('双机互联（UB16）：两台 UB8 机型用面板上 32 对 UB 口背靠背光互联，组成 16P Full Mesh', 'ok');
-    flyTo(V(CX, -35, 58), 600, V(0.85, -0.45, 0.62).normalize());   // 从侧上方看，两台和中间的线缆都看得见
+    // 3) 16P Full Mesh 逻辑层（白皮书 图 2-1）：
+    //    每台 8 颗 NPU 内部由 Cable 背板全互连（8P Mesh）→ 28 条；
+    //    两台之间每颗 NPU 出 8 条 X4 链路，连到对端全部 8 颗 → 8×8 = 64 条；
+    //    合计 120 条 = K16，即 16P Full Mesh。画成穿过机箱也能看见的线（depthTest 关掉）。
+    var npuA = [];
+    Object.keys(P).forEach(function (n) { if (/^METAL_NPU模组\d_NPU抽屉A\d$/.test(n)) npuA.push(P[n].ctr.clone()); });
+    var npuB = npuA.map(function (c) { return new THREE.Vector3(2 * CX - c.x, -GAP - c.y, c.z); });
+    function link(p1, p2, col, op, lift, ord) {
+      var mid = p1.clone().add(p2).multiplyScalar(.5);
+      var ctrl = mid.clone(); ctrl.z += lift;
+      var cur = new THREE.QuadraticBezierCurve3(p1, ctrl, p2);
+      var g = new THREE.BufferGeometry().setFromPoints(cur.getPoints(14));
+      var l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false, depthWrite: false }));
+      l.renderOrder = ord; scene.add(l); dual.objs.push(l);
+    }
+    var INTRA = 0x6fb7ff, CROSS = 0xffc043;
+    function intra(arr) { for (var i = 0; i < arr.length; i++) for (var j = i + 1; j < arr.length; j++) link(arr[i], arr[j], INTRA, .45, 12, 4); }
+    intra(npuA); intra(npuB);
+    for (var i2 = 0; i2 < npuA.length; i2++) for (var j2 = 0; j2 < npuB.length; j2++) link(npuA[i2], npuB[j2], CROSS, .5, 18, 3);
+    // 16 个 NPU 节点的小圆点
+    var dotG = new THREE.SphereGeometry(2.0, 10, 6);
+    var dotM = new THREE.MeshBasicMaterial({ color: 0xffd257, depthTest: false, transparent: true, opacity: .95 });
+    npuA.concat(npuB).forEach(function (c) {
+      var d = new THREE.Mesh(dotG, dotM); d.position.copy(c); d.renderOrder = 5; scene.add(d); dual.objs.push(d);
+    });
+    toast('双机互联（UB16）：两台 UB8 背靠背，32 个 UB 口（OSFP 800G）光互联。蓝线 = 光缆，金黄线 = 16 颗 NPU 间的 120 条逻辑链路（每颗 NPU 出 8 条 X4 连到对端全部 8 颗），即 16P Full Mesh（白皮书 图 2-1）', 'ok');
+    flyTo(V(CX, -35, 58), 620, V(0.85, -0.45, 0.62).normalize());
   }
 
   window.APP = {
