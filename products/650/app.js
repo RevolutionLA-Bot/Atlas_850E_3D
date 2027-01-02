@@ -622,6 +622,16 @@
   };
   document.getElementById('explode').addEventListener('input', function (e) { setExplode(e.target.value / 100); document.getElementById('explode-val').textContent = e.target.value + '%'; });
   document.getElementById('btn-reset').addEventListener('click', resetAll);
+  /* 双机互联按钮：放在工具栏「自动旋转」前面（ui.js 里也有一份，两边都判重） */
+  (function () {
+    var spin = document.getElementById('btn-spin');
+    if (!spin || document.getElementById('btn-dual')) return;
+    var bd = document.createElement('button');
+    bd.id = 'btn-dual'; bd.className = 'ghost'; bd.textContent = '双机互联';
+    spin.parentNode.insertBefore(bd, spin);
+    bd.addEventListener('click', function () { setDual(!state.dual); bd.classList.toggle('on', !!state.dual); });
+  })();
+
   renderer.render(scene, camera);
   var ldEl = document.getElementById('loading'); if (ldEl) ldEl.remove();
   animate();

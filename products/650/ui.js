@@ -278,11 +278,13 @@
   $('#btn-start').addEventListener('click', function () { document.body.classList.add('start'); });
   document.querySelectorAll('#start [data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
   document.querySelectorAll('#views button').forEach(function (b) { b.addEventListener('click', function () { A.fitView(b.getAttribute('data-view')); }); });
-  var bd = document.createElement('button');
-  bd.id = 'btn-dual'; bd.className = 'ghost'; bd.textContent = '双机互联';
-  var spinBtn = $('#btn-spin');
-  spinBtn.parentNode.insertBefore(bd, spinBtn);
-  bd.addEventListener('click', function () { A.setDual(!state.dual); bd.classList.toggle('on', !!state.dual); });
+  var spinBtn = $('#btn-spin'), bd = document.getElementById('btn-dual');
+  if (spinBtn && !bd) {
+    bd = document.createElement('button');
+    bd.id = 'btn-dual'; bd.className = 'ghost'; bd.textContent = '双机互联';
+    spinBtn.parentNode.insertBefore(bd, spinBtn);
+    bd.addEventListener('click', function () { A.setDual(!state.dual); bd.classList.toggle('on', !!state.dual); });
+  }
   $('#btn-spin').addEventListener('click', function () { state.spin = !state.spin; state.spinPaused = false; syncTools(); });
   $('#btn-config').addEventListener('click', function () { go(state.mode === 'config' ? 'home' : 'config'); });
   $('#btn-quiz').addEventListener('click', function () { if (state.quiz) quitQuiz(); else go('quiz'); });
