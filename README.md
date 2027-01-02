@@ -42,3 +42,13 @@
 | `sw.js` | 离线缓存 |
 | `lib/` | three.js |
 | `docs/` | 本页截图 |
+
+---
+
+## 关于我
+
+刘昂（RevolutionLA）—— 做本地优先的 AI 工具、开源硬件和昇腾部署。这个项目在 [GitHub](https://github.com/RevolutionLA-Bot/Atlas_850E_3D) 与 [GitCode](https://gitcode.com/LLLAAAAA/Atlas_850E_3D) 同步维护。
+
+[GitHub 主页](https://github.com/RevolutionLA-Bot) · [GitCode 主页](https://gitcode.com/LLLAAAAA) · [个人站](https://liuang.cn/) · 公众号《理工男的内心骄傲》
+
+有问题请开 Issue；想聊聊合作，欢迎邮件 [liuang0307@foxmail.com](mailto:liuang0307@foxmail.com)。
