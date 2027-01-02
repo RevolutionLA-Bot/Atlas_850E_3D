@@ -39,7 +39,7 @@ window.PRODUCTS = [
     id: '950',
     name: 'Atlas 950 SuperPoD 液冷超节点',
     tag: '16 计算柜 + 4 互联柜 · 最大 1024 卡',
-    total: 627709,
+    total: 661260,
     ready: true,
     cover: 'products/950/cover.png',
     desc: '业界最大规模的商用超节点：整柜液冷、灵衢全互联，最大 1024 颗昇腾 950DT 统一编址。',

@@ -16,12 +16,16 @@
 
 | 路径 | 内容 |
 |---|---|
-| `index.html` | 页面骨架、加载进度条、模型加载器 |
-| `style.css` `app.js` `ui.js` | 样式、三维交互、面板与标签 |
+| `index.html` `home.css` | 产品选择页（「选英雄」）与它的样式 |
+| `products.js` | 产品清单：id、名称、标语、简介、规格、封面、模型字节数、是否上线 |
+| `viewer.html` | 查看器骨架，按 `?p=<产品id>` 加载对应产品 |
+| `style.css` | 查看器样式 |
+| `products/<id>/model.js` | 该产品的零件几何数据（差分压缩后） |
+| `products/<id>/panel.js` | 该产品的接口区域、材质、名称与讲解文字 |
+| `products/<id>/app.js` `ui.js` | 该产品的三维交互与面板 |
+| `products/<id>/cover.png` | 选择页卡片封面（从模型渲染，不带界面） |
 | `sw.js` | 离线缓存（Service Worker） |
 | `favicon.svg` | 网站图标 |
-| `data/model.js` | 零件几何数据（差分压缩后） |
-| `data/panel.js` | 接口区域、材质、名称与讲解文字 |
 | `lib/` | three.js 与 OrbitControls |
 | `docs/` | README 用的 9 张截图 |
 | `README.md` | 项目介绍 |
@@ -53,6 +57,49 @@
 这样交付时能把「做了什么、没做什么、为什么」说清楚。
 
 尺寸基准：真机高 618.8、宽 447.0、深 900.0 mm，模型按 1:5 缩放。
+
+### 2.1 怎么找到白皮书（华为企业站）
+
+站内搜索要登录，而且自动化点不动；文档页地址是 32 位随机 ID，猜不出来。可靠的办法：
+
+1. 取站点地图 `https://e.huawei.com/sitemap-ebg-zh-cn.xml`，里面有全部文档页地址
+2. 按分类过滤（如 `/cn/documents/products/computing/`），逐个抓页面前 8KB 读 `<title>`，
+   就能列出该分类下所有文档的标题
+3. 找到目标页面后，页面 HTML 里藏着 PDF 直链：
+   `<input ... value="https://e-file.huawei.com/...pdf" id="attachmentUrl" />`
+4. 下载时必须带 Referer（`-e <文档页地址>`），否则返回空；文件名里的空格和中文要 URL 编码
+
+抽文本用 `pypdf`（中文正常）；`pdftotext` 对这些 PDF 会丢中文。抽图用 `pypdf` 的 `page.images`。
+
+### 2.2 逐图核对怎么做（以 950 SuperPoD 为例）
+
+950 SuperPoD 的白皮书 214 页，第一版模型只按「看起来像」做了 67 个零件，
+对照白皮书重做（v2，73 个零件）时改正了这几处，**都是靠图和表，不靠想象**：
+
+| 发现 | 依据 | 怎么发现的 |
+|---|---|---|
+| 计算柜槽位排布全错 | 图 4-11「逻辑计算节点位置示意图」+ 表 4-6 | 图 4-11 直接画出了 44OU 每一格装什么，比任何文字都准 |
+| 少了 4 台灵衢互联刀片 | 表 3-2「机柜后面板：4 槽位，编号 61～64」、表 4-7 编号 16、10.1 | 前插刀片占满正面，竖插刀片只能走后部；尺寸 1018×79.3×370 决定它必须竖着 |
+| 灵衢 IO 转换刀片只有 4 个光口 | 图 9-7 + 表 9-1「参数面接口 OSFP 8/16」 | 图上数出来是 16 个，编号 1～16 |
+| 灵衢管理刀片不是整宽 | 6.3.2「1OU 半宽刀片 43.4×245.8×722.6」 | 尺寸表直接给答案，同槽位右半是半宽假面板 |
+| 灵衢互联设备光口在后面板 | 图 11-14 + 表 11-5「128 个 800G OSFP-RHS」 | 前面板（图 11-9）只有独立主控和 6 个风扇 |
+
+**方法**：
+
+1. 先看目录里「图目录」和章节标题，列出所有带「示意图」「外观」「接口」的图号
+2. 用 `pypdf` 的 `page.images` 把图抽出来（这些 PDF 的示意图是位图，能直接抽）
+3. 图抽不出来（矢量图）时，读它下面的编号表——表里的编号、名称、数量和图一一对应
+4. 尺寸一律以「物理规格」表为准，不要按图上的比例估
+5. 图和表打架时，两个都记下来，写进零件清单的说明里
+
+**已经确认的两处图/表不一致**（照表做，图留着存疑）：
+
+- 灵衢互联刀片前面板：表 10-1 写 8 个 OSFP-RHS（PIC1～PIC8），
+  网络章节的算式（512 端口 ÷ 64 台刀片 = 8）也印证 8 个；
+  但图 10-13 的前面板看上去像 2 组 × 2 行 × 4 列。模型按 8 个做。
+- 灵衢互联刀片的 Manifold 供回水口在**前面板**（表 10-1 编号 12/13），
+  而机柜 Manifold 在前插刀片后方。模型把 4 对 1/4" 手插快接头做在 Manifold 上、
+  对着刀片朝前的那一面，软管走向做了简化。
 
 ## 3. 第二步：FreeCAD 脚本化建模
 
@@ -146,14 +193,14 @@ window.MODEL.pos="<base64>"; window.MODEL.idx="<base64>";
 
 ### 4.3 换模型必须同时改的三处
 
-1. `index.html` 的 `TOTAL` —— 等于 `data/model.js` 的解压字节数，进度条按它算百分比
+1. `products.js` 里该产品的 `total` —— 等于 `products/<id>/model.js` 的解压字节数，进度条按它算百分比
 2. `sw.js` 的 `CACHE` 版本号 —— 不升版本号，老访客会一直拿缓存里的旧模型
-3. `index.html` / `ui.js` / `README.md` 里的零件数量文字
+3. `products/<id>/app.js` / `ui.js` 里的零件数量文字，以及 README
 
 本项目实测过：缓存版本没升时，老浏览器读到的是 85 个零件的旧模型；
-升到 v6/v7 后才换成新的 88/89 个零件。
+升版本号后才换成新的 89 个零件。
 
-## 5. 第四步：着色区域数据（data/panel.js）
+## 5. 第四步：着色区域数据（products/<id>/panel.js）
 
 `panel.js` 由 `gen_panel.js`（在系统临时目录）生成，它**复用建模脚本里的同一套公式**
 算出每个接口的绝对坐标框，输出：
@@ -205,6 +252,7 @@ window.PANEL = { mats, kinds, parts, rel, base };
 脚本会收集控制台报错和异常，最后输出 JSON。
 
 必查项：
+
 - `APP.parts.length` 等于 STL 文件总数
 - 新零件存在、`APP.info()` 名称正确
 - `errors` 为空
@@ -212,16 +260,24 @@ window.PANEL = { mats, kinds, parts, rel, base };
 - 关键场景截图人工看一眼（抽屉打开、开盖后内部、手机布局）
 
 线上验证：
+
 - `curl` 核对 `data/model.js` 字节数、各文件的关键词、截图大小
 - 换一批无头浏览器缓存再跑一次线上场景，确认老访客也能拿到新模型
 - 注意 CDN 有缓存，刚提交完可能仍是旧文件，带 `?v=时间戳` 复查
+
+**两个测试陷阱**：
+
+- `test.mjs` 会给 URL 追加 `?nc=`，会破坏 `viewer.html?p=650` 这类查询串。
+  要先打开 `index.html`，再用 `ev` 执行 `location.href='viewer.html?p=<id>'` 跳转。
+- 场景 JSON 里同一个对象不能写两个 `wait` / `ev`（JSON 重复键只有最后一个生效），
+  「先跳转再检查」必须拆成两个 `do` 条目。
 
 ## 8. 第七步：上线
 
 站点走 GitHub Pages + 自定义域名（apex 用 4 条 A 记录，www 用 CNAME，强制 HTTPS）。
 仓库是公开的，Pages 从 main 分支根目录发布。
 
-上传方式：GitHub 网页的上传页（`/upload/main`、`/upload/main/data`、`/upload/main/docs`），
+上传方式一：GitHub 网页的上传页（`/upload/main`、`/upload/main/data`、`/upload/main/docs`），
 浏览器自动化点「choose your files」，再用系统原生「打开」对话框输入带引号的完整路径。
 浏览器扩展的直接 `setFiles` 被策略禁止（返回 `Not allowed`），所以走原生对话框。
 一个目录的文件一次选完再提交，分成 3 个提交：根目录、data、docs。
@@ -229,6 +285,17 @@ window.PANEL = { mats, kinds, parts, rel, base };
 **注意**：Windows 文件对话框的「文件名」框有长度上限（约 259 字符），
 一次输入太多长路径会被截断。本项目用 `subst G: E:\3D\850E_互动网页`
 建虚拟盘符把路径缩到 `G:\app.js` 这种长度，一次选完 7 个文件。
+
+多产品仓库按目录分批提交：根目录一批（选择页、查看器、清单、样式、缓存），
+每个 `products/<id>/` 一批。删旧文件直接访问
+`https://github.com/<owner>/<repo>/delete/main/<路径>`，页面上点两次 Commit changes 即可
+（文件页里的「More file actions → Delete file」在自动化下经常点不动）。
+
+上传方式二（浏览器自动化不可用时）：把仓库浅克隆到系统临时目录，
+复制改动文件，`git commit` + `git push`。
+本机 git 直连 GitHub 会被重置（`Recv failure: Connection was reset`），
+`curl` 却能通；加 `-c http.version=HTTP/1.1 -c http.sslBackend=openssl` 就能克隆成功。
+克隆目录必须放在系统临时目录，不要污染工作目录。
 
 ## 9. 踩过的坑（别再踩）
 
@@ -246,27 +313,34 @@ window.PANEL = { mats, kinds, parts, rel, base };
    导出前要删掉不再存在的零件，否则网页会多出零件。
 10. 白皮书文字与示意图比例不一致时，**先记录存疑、不硬猜**，
     否则模型看着像真的，其实经不起逐图对照。
+11. **FreeCAD 旋转零件**：`o.Shape` 取出来是副本，`sh.rotate()` 原地修改不生效；
+    `o.Shape = sh` 会报 "This object is immutable"。
+    正确做法是 `o.Placement = App.Placement(V(0,0,T), App.Rotation(V(1,0,0), -90))`。
+12. **一次性把含 `cover.png` 的多文件批次传给 GitHub 网页上传页，标签页会崩**。
+    拆成小批：`model.js` 单独一批、`app.js`+`ui.js` 一批、`cover.png` 单独一批。
 
-## 10. 克隆到别的产品：改动清单
+## 10. 加一个新产品：改动清单
 
-可以整份复制、不用改的：页面骨架、加载器、Service Worker 思路、
-`test.mjs` 测试框架、差分压缩与解码逻辑、上传与验证流程、`MODELING.md` 的结构。
+整份复制、不用改的：选择页（`index.html` / `home.css` / `products.js` 结构）、
+查看器骨架 `viewer.html`、加载器、Service Worker 思路、`style.css`、
+`test.mjs` 测试框架、差分压缩与解码逻辑、上传与验证流程。
 
-必须按产品重做的：
+每个产品要做的：
 
-1. `REAL` 与所有常量（尺寸、抽屉高度、深度基准）→ 建新版本脚本
-2. 白皮书图号清单与逐图核对表
-3. 建模脚本的部件分解、`NO` 编号字典、合并清单、`INFO` 说明表
-4. `gen_panel.js` 的全部区域坐标与 `kinds` 文案
-5. `app.js` 里的 `grp()` 分组、`rel()` / `moves()` / `OPS` 换件规则、
-   `info()` 编号推导（不同产品编号规则不同）
-6. `index.html` 的 `TOTAL`、`sw.js` 的 `CACHE`、各处零件数量文字
-7. README 的 9 张截图（用 `test.mjs` 的场景重拍，桌面 7 张 + 手机 2 张）
-8. 站点域名、DNS、Pages 绑定
+1. 白皮书图号清单与逐图核对表（见第 2 节）
+2. 建模脚本：在工程目录写 `build_<id>.py`，常量按真机尺寸 × 1/5；
+   部件分解、`NO` 编号、合并清单照 850E 的写法
+3. `panel.js`：全部区域坐标与 `kinds` 文案（公式要和建模脚本一致）
+4. `app.js` / `ui.js`：从 `products/850e/` 复制，按产品改 `INFO` 说明表、
+   `grp()` 分组、`rel()` / `moves()` / `OPS` 换件规则、`info()` 编号推导；
+   没有抽屉的产品（标卡、机柜）把抽屉那套删掉
+5. `cover.png`：用 `test.mjs` 场景隐藏界面后截图
+6. 在 `products.js` 里加一条：`id`、`name`、`tag`、`total`（model.js 字节数）、
+   `ready: true`、`cover`、`desc`、`specs`
+7. `sw.js` 的 `CACHE` 版本号 +1（不升版本号，老访客拿不到新模型）
 
-建议的推进节奏：先建出能跑通的最小模型（1 个机框 + 1 个抽屉 + 1 个网页页面），
-把导出、着色、缓存、上传这条链路走通，再逐轮按白皮书补细节。
-每轮都留一个 `vN` 目录和一份 `build_..._vN.py`，旧数据可随时回退。
+建议节奏：先建能跑通的最小模型，把导出、着色、缓存、上传这条链路走通，
+再逐轮按白皮书补细节。每轮留一个 `vN` 目录和一份 `build_..._vN.py`，旧数据可回退。
 
 ---
 
